@@ -571,6 +571,29 @@
         transition: opacity var(--transition-fast);
       }
 
+      @keyframes daikinSpin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      .spin-icon {
+        display: inline-block;
+        animation: daikinSpin 0.9s linear infinite;
+      }
+
+      .filter-loading-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: var(--radius);
+        background-color: var(--light-info-container, #e6f2fb);
+        color: var(--daikin-blue);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
       .exec-error-banner {
         display: flex;
         flex-wrap: wrap;
@@ -770,7 +793,7 @@
         padding-top: var(--gutter-sm);
         border-top: 1px solid var(--light-outline-variant);
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--gutter-sm);
       }
 
@@ -1231,7 +1254,8 @@
         .sidebar.is-open {
           transform: translateX(0);
         }
-        .dealer-filter-grid {
+        .dealer-filter-grid,
+        .filters-secondary-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .kpi-grid {
@@ -1425,7 +1449,7 @@
             <span id="role-banner-meta" style="font-weight: 600">Server-Verified Scope</span>
           </div>
 
-          <!-- Global 14-Dimension Filter Bar (Shared across analytical views) -->
+          <!-- Global 12-Dimension Filter Bar (6 Primary + 6 Cascading More Filters) -->
           <section id="global-filter-bar" aria-label="Global Filters" class="card card-compact hidden">
             <div class="filters-primary-row">
               <label class="field-group">
@@ -1452,12 +1476,16 @@
                 <span class="field-label">DSP Status</span>
                 <select id="filter-dsp" class="field-control"></select>
               </label>
-              <div style="display: flex; align-items: center; gap: 6px">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
                 <button type="button" id="toggle-more-filters-btn" class="btn btn-subtle">
                   <span class="material-symbols-outlined" style="font-size: 16px" aria-hidden="true">tune</span>
-                  <span id="more-filters-label">More Filters (8)</span>
+                  <span id="more-filters-label">More Filters (6)</span>
                 </button>
                 <button type="button" id="reset-filters-btn" class="btn btn-secondary">Reset</button>
+                <span id="filter-loading-badge" class="filter-loading-indicator hidden" aria-live="polite">
+                  <span class="material-symbols-outlined spin-icon" style="font-size: 14px" aria-hidden="true">progress_activity</span>
+                  <span id="filter-loading-text">Updating filters…</span>
+                </span>
               </div>
             </div>
 
@@ -1485,14 +1513,6 @@
               <label class="field-group">
                 <span class="field-label">Dealer Category 2</span>
                 <select id="filter-cat2" class="field-control"></select>
-              </label>
-              <label class="field-group">
-                <span class="field-label">RA Scheme Category</span>
-                <select id="filter-scheme" class="field-control"></select>
-              </label>
-              <label class="field-group">
-                <span class="field-label">SA Category</span>
-                <select id="filter-sa" class="field-control"></select>
               </label>
             </div>
           </section>
@@ -1562,8 +1582,8 @@
             <section aria-label="Key Performance Indicators" class="kpi-grid">
               <article class="kpi-card">
                 <div class="kpi-head">
-                  <span class="kpi-label">Total RA Sales</span>
-                  <span class="material-symbols-outlined" style="font-size: 18px; color: var(--daikin-blue)">payments</span>
+                  <span class="kpi-label">Total RA Sales (Nos.)</span>
+                  <span class="material-symbols-outlined" style="font-size: 18px; color: var(--daikin-blue)">ac_unit</span>
                 </div>
                 <div>
                   <p id="kpi-total-sales" class="kpi-value tabular-nums">—</p>
@@ -1600,7 +1620,7 @@
                 </div>
                 <div>
                   <p id="kpi-inactive-dealers" class="kpi-value tabular-nums">—</p>
-                  <p id="kpi-inactive-rate" class="kpi-meta tabular-nums">Zero or Negative Sales</p>
+                  <p id="kpi-inactive-rate" class="kpi-meta tabular-nums">Zero or Negative Qty (&lt;= 0)</p>
                 </div>
               </article>
 
@@ -1611,7 +1631,7 @@
                 </div>
                 <div>
                   <p id="kpi-avg-sales" class="kpi-value tabular-nums">—</p>
-                  <p class="kpi-meta">Per Active Billing Dealer</p>
+                  <p class="kpi-meta">Per Active Dealer (Nos.)</p>
                 </div>
               </article>
 
@@ -1632,9 +1652,9 @@
               <article class="card">
                 <div class="card-header">
                   <div>
-                    <h2 class="card-title">Monthly RA Sales Trend</h2>
+                    <h2 class="card-title">Monthly RA Sales Trend (Nos.)</h2>
                     <p id="exec-trend-subtitle" class="card-subtitle">
-                      Monthly sales trajectory (₹ Cr) across selected financial year vs. prior year
+                      Monthly Room AC sales quantity (Nos.) across selected financial year vs. prior year
                     </p>
                   </div>
                   <div class="legend-row">
@@ -1655,8 +1675,8 @@
               <article class="card">
                 <div class="card-header">
                   <div>
-                    <h2 class="card-title">Financial Year Comparison</h2>
-                    <p class="card-subtitle">Annual &amp; YTD RA revenue from Apr 2021 onwards (₹ Cr)</p>
+                    <h2 class="card-title">Financial Year Comparison (Nos.)</h2>
+                    <p class="card-subtitle">Annual &amp; YTD Room AC unit quantity from Apr 2021 onwards (Nos.)</p>
                   </div>
                 </div>
                 <div class="chart-box">
@@ -1671,10 +1691,10 @@
               <article class="card">
                 <div class="card-header">
                   <div>
-                    <h2 class="card-title">Branch-wise Sales Contribution</h2>
-                    <p id="exec-branch-reconcile" class="card-subtitle">Branch-wise share of Room AC revenue</p>
+                    <h2 class="card-title">Branch-wise Sales Contribution (Nos.)</h2>
+                    <p id="exec-branch-reconcile" class="card-subtitle">Branch-wise share of Room AC sales quantity (Nos.)</p>
                   </div>
-                  <button type="button" class="link-action" data-jump-route="branch-performance">
+                  <button type="button" id="exec-compare-branches-btn" class="link-action" data-jump-route="branch-performance">
                     Compare Branches →
                   </button>
                 </div>
@@ -1688,8 +1708,8 @@
               <article class="card">
                 <div class="card-header">
                   <div>
-                    <h2 class="card-title">Dealer Category Contribution</h2>
-                    <p id="exec-category-reconcile" class="card-subtitle">Sales split across Dealer Category 1</p>
+                    <h2 class="card-title">Dealer Category Contribution (Nos.)</h2>
+                    <p id="exec-category-reconcile" class="card-subtitle">Quantity split across Dealer Category 1 (Nos.)</p>
                   </div>
                   <button type="button" class="link-action" data-jump-route="category-analysis">
                     Explore Categories →
@@ -1708,7 +1728,7 @@
               <div class="card-header">
                 <div>
                   <h2 class="card-title">Dealer Performance Ranking (Top 10 &amp; Bottom 10)</h2>
-                  <p class="card-subtitle">Click any dealer row to inspect full historical profile from April 2021</p>
+                  <p class="card-subtitle">Click any dealer row to inspect full historical unit sales from April 2021</p>
                 </div>
                 <div role="tablist" aria-label="Dealer Ranking Views" class="tablist">
                   <button type="button" role="tab" id="tab-top10" class="tab-btn is-active" aria-selected="true">
@@ -1732,7 +1752,7 @@
                       <th>Dealer Name</th>
                       <th>Branch</th>
                       <th>Tier</th>
-                      <th class="text-right">Selected Period (₹ L)</th>
+                      <th class="text-right">Selected Period (Nos.)</th>
                       <th class="text-right">YoY Growth</th>
                     </tr>
                   </thead>
@@ -1802,8 +1822,8 @@
                       <th>DSP</th>
                       <th class="text-right">No. DSP</th>
                       <th>Tier</th>
-                      <th class="is-sortable text-right" data-dp-sort="totalRA">Total-RA (₹ L) ↕</th>
-                      <th class="is-sortable is-sorted text-right" data-dp-sort="periodSales">Selected Period (₹ L) ↓</th>
+                      <th class="is-sortable text-right" data-dp-sort="totalRA">Total-RA (Nos.) ↕</th>
+                      <th class="is-sortable is-sorted text-right" data-dp-sort="periodSales">Selected Period (Nos.) ↓</th>
                     </tr>
                   </thead>
                   <tbody id="dp-tbody"></tbody>
@@ -1829,7 +1849,7 @@
               <article class="card">
                 <div class="card-header">
                   <div>
-                    <h2 id="branch-chart-title" class="card-title">Monthly Branch Sales Trends</h2>
+                    <h2 id="branch-chart-title" class="card-title">Monthly Branch Sales Trends (Nos.)</h2>
                     <p class="card-subtitle">Summer peak (Apr–Jun) and festive demand (Oct–Nov) across branches</p>
                   </div>
                 </div>
@@ -1841,7 +1861,7 @@
               <article class="card">
                 <div>
                   <h2 class="card-title">Branch Sales Ranking &amp; YoY</h2>
-                  <p class="card-subtitle">Active dealer contribution &amp; average sales per dealer</p>
+                  <p class="card-subtitle">Active dealer contribution &amp; average unit sales per dealer</p>
                 </div>
                 <div id="branch-ranking-list" style="display: flex; flex-direction: column; gap: 10px"></div>
               </article>
@@ -1857,8 +1877,8 @@
             <section class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Category Revenue Comparison (₹ Cr)</h2>
-                  <p class="card-subtitle">Volume distribution across Dealer Category 1 and Tier Category for selected period</p>
+                  <h2 class="card-title">Category Quantity Comparison (Nos.)</h2>
+                  <p class="card-subtitle">Unit volume distribution across Dealer Category 1 and Tier Category for selected period</p>
                 </div>
               </div>
               <div class="chart-box">
@@ -1889,7 +1909,7 @@
               <div class="table-toolbar">
                 <div>
                   <h2 class="card-title">Monthly Sales Breakdown &amp; Comparable YoY</h2>
-                  <p class="card-subtitle">Selected Financial Year monthly performance vs. prior FY</p>
+                  <p class="card-subtitle">Selected Financial Year monthly unit performance vs. prior FY</p>
                 </div>
                 <span id="monthly-table-badge" class="badge badge-info">Apr – Mar</span>
               </div>
@@ -1898,11 +1918,11 @@
                   <thead>
                     <tr>
                       <th>Month</th>
-                      <th class="text-right">Selected FY Sales (₹ Cr)</th>
-                      <th class="text-right">Prior FY Sales (₹ Cr)</th>
+                      <th class="text-right">Selected FY Sales (Nos.)</th>
+                      <th class="text-right">Prior FY Sales (Nos.)</th>
                       <th class="text-right">YoY Variance</th>
                       <th class="text-right">Active Dealers (&gt; 0)</th>
-                      <th class="text-right">Avg / Active Dealer (₹ L)</th>
+                      <th class="text-right">Avg / Active Dealer (Nos.)</th>
                     </tr>
                   </thead>
                   <tbody id="monthly-analysis-tbody"></tbody>
@@ -1919,7 +1939,7 @@
               <div class="card-header">
                 <div>
                   <h2 class="card-title">Dealer Leaderboard &amp; Contribution Ranking</h2>
-                  <p class="card-subtitle">Top, Bottom (including negative billing), and Full Network ranking</p>
+                  <p class="card-subtitle">Top, Bottom (including negative sales quantities), and Full Network ranking</p>
                 </div>
                 <div role="tablist" aria-label="Leaderboard Filter" class="tablist">
                   <button type="button" class="tab-btn is-active" data-rank-mode="top10">Top 10</button>
@@ -1938,7 +1958,7 @@
                       <th>Cat 1</th>
                       <th>Tier</th>
                       <th>DSP</th>
-                      <th class="text-right">Selected Period (₹ L)</th>
+                      <th class="text-right">Selected Period (Nos.)</th>
                       <th class="text-right">Share %</th>
                       <th class="text-right">Comparable YoY</th>
                     </tr>
@@ -1971,7 +1991,7 @@
                 <div style="display: flex; align-items: center; gap: 24px">
                   <div class="text-right">
                     <div class="field-label">Total-RA (Apr 21+)</div>
-                    <div id="prof-cum-sales" class="kpi-value tabular-nums">₹ 0.0 L</div>
+                    <div id="prof-cum-sales" class="kpi-value tabular-nums">0 Nos.</div>
                   </div>
                   <div class="text-right">
                     <div class="field-label" id="prof-yoy-label">Selected FY YoY</div>
@@ -2012,8 +2032,8 @@
               <article class="card">
                 <div class="card-header">
                   <div>
-                    <h2 class="card-title">Monthly Sales Trend vs. Branch Average</h2>
-                    <p class="card-subtitle">Monthly Room AC billing (₹ Lakhs) for selected FY</p>
+                    <h2 class="card-title">Monthly Sales Trend vs. Branch Average (Nos.)</h2>
+                    <p class="card-subtitle">Monthly Room AC sales quantity (Nos.) for selected FY</p>
                   </div>
                 </div>
                 <div class="chart-box">
@@ -2023,8 +2043,8 @@
 
               <article class="card">
                 <div>
-                  <h2 class="card-title">Financial-Year-Wise Sales</h2>
-                  <p class="card-subtitle">April 2021 onwards (₹ Lakhs)</p>
+                  <h2 class="card-title">Financial-Year-Wise Sales (Nos.)</h2>
+                  <p class="card-subtitle">April 2021 onwards (Nos.)</p>
                 </div>
                 <div class="chart-box">
                   <canvas id="prof-fy-chart"></canvas>
@@ -2035,7 +2055,7 @@
             <section class="card card-table">
               <div class="table-toolbar">
                 <h2 class="card-title">Monthly Sales History (Apr 2021 – Nov 2026)</h2>
-                <span class="field-label">All values in ₹ Lakhs · Negative values preserved</span>
+                <span class="field-label">All values in Nos. · Negative values preserved</span>
               </div>
               <div class="table-scroll">
                 <table>
@@ -2192,6 +2212,7 @@
       const API_ACTIONS = Object.freeze({
         ping: 'ping',
         getBootstrap: 'getBootstrap',
+        getFilterOptions: 'getFilterOptions',
         getDashboardData: 'getDashboardData',
         getDealerList: 'getDealerList',
         getDealerProfile: 'getDealerProfile',
@@ -2454,10 +2475,18 @@
       }
 
       function computeAllowedModules(roleKey, serverModules, authorisedFilters) {
+        const isSingleBranchLock =
+          roleKey === 'category' ||
+          (roleKey === 'branch' && (authorisedFilters?.branch || []).length <= 1);
+
         if (Array.isArray(serverModules) && serverModules.length > 0) {
           const normalized = serverModules.map(normalizeModuleKey).filter(Boolean);
-          // Defense-in-depth: never expose User_Access navigation to non-admin users
-          const filtered = roleKey === 'admin' ? normalized : normalized.filter((m) => m !== 'user-management');
+          // Defense-in-depth: never expose User_Access to non-admin or branch-performance to single-branch BM/Category
+          const filtered = normalized.filter((m) => {
+            if (m === 'user-management' && roleKey !== 'admin') return false;
+            if (m === 'branch-performance' && isSingleBranchLock) return false;
+            return true;
+          });
           if (filtered.length > 0) return Array.from(new Set(filtered));
         }
 
@@ -2503,7 +2532,7 @@
         return ['executive'];
       }
 
-      function normalizeAuthorisedFilters(rawScope, userObj) {
+      function normalizeAuthorisedFilters(rawScope, userObj, roleKey) {
         const src = rawScope && typeof rawScope === 'object' ? rawScope : {};
         const pick = (...keys) => {
           for (const k of keys) {
@@ -2518,36 +2547,42 @@
         const branchFromUser = toArray(userObj?.branch || userObj?.branches || userObj?.assignedBranch);
         const zoneFromUser = toArray(userObj?.zone || userObj?.zones || userObj?.assignedZone);
         const regionFromUser = toArray(userObj?.branchRegion || userObj?.region || userObj?.regions);
-        const cat1FromUser = toArray(userObj?.dealerCategory1 || userObj?.cat1 || userObj?.category);
 
-        const branch = pick('branch', 'branches', 'Branch', 'Branches');
+        // Regional role: accesses ALL branches within assigned Zone; do NOT fall back branch to User_Access.Branch
+        const rawBranch = pick('branches', 'Branches', 'branch', 'Branch');
+        const resolvedBranch =
+          roleKey === 'regional'
+            ? rawBranch.length > 1
+              ? rawBranch
+              : []
+            : rawBranch.length > 0
+              ? rawBranch
+              : branchFromUser;
+
         const zone = pick('zone', 'zones', 'Zone', 'Zones');
         const region = pick('branchRegion', 'branch_region', 'Branch_Region', 'region', 'regions', 'Region');
         const city = pick('city', 'cities', 'City');
         const district = pick('district', 'districts', 'District');
-        const cat1 = pick('dealerCategory1', 'dealer_category_1', 'cat1', 'category1', 'Dealer Category 1', 'category');
+        // Never assume User_Access.Category maps to Dealer Category 1 or Dealer Category 2
+        const cat1 = pick('dealerCategory1', 'dealer_category_1', 'cat1', 'category1', 'Dealer Category 1');
         const cat2 = pick('dealerCategory2', 'dealer_category_2', 'cat2', 'category2', 'Dealer Category 2');
-        const scheme = pick('raSchemeCategory', 'ra_scheme_category', 'raScheme', 'scheme', 'RA Scheme Category');
-        const sa = pick('saCategory', 'sa_category', 'sa', 'SA Category');
         const tier = pick('tierCategory', 'tier_category', 'tier', 'Tier Category');
         const dsp = pick('dsp', 'DSP');
 
         return {
           zone: zone.length > 0 ? zone : zoneFromUser,
-          branch: branch.length > 0 ? branch : branchFromUser,
+          branch: resolvedBranch,
           region: region.length > 0 ? region : regionFromUser,
           city,
           district,
-          cat1: cat1.length > 0 ? cat1 : cat1FromUser,
+          cat1,
           cat2,
-          scheme,
-          sa,
           tier,
           dsp,
         };
       }
 
-      function formatAuthorisedFiltersSummary(authFilters) {
+      function formatAuthorisedFiltersSummary(authFilters, userMeta = {}) {
         const parts = [];
         const labels = [
           ['zone', 'Zone'],
@@ -2557,8 +2592,6 @@
           ['district', 'District'],
           ['cat1', 'Cat 1'],
           ['cat2', 'Cat 2'],
-          ['scheme', 'RA Scheme'],
-          ['sa', 'SA Cat'],
           ['tier', 'Tier'],
           ['dsp', 'DSP'],
         ];
@@ -2566,9 +2599,92 @@
           const vals = authFilters[key];
           if (Array.isArray(vals) && vals.length > 0) {
             parts.push(`${label}: ${vals.join(', ')}`);
+          } else if (key === 'branch' && userMeta.roleKey === 'regional') {
+            parts.push(`Branch: All Branches (${userMeta.zone || 'Zone'})`);
           }
         });
+        if (userMeta.assignedCategory) {
+          parts.push(`User_Access Category (retained): ${userMeta.assignedCategory}`);
+        }
         return parts.length > 0 ? parts.join(' · ') : 'All Zones, Branches & Categories';
+      }
+
+      function extractDealerListArrayFromPayload(res) {
+        if (!res) return [];
+        if (Array.isArray(res)) return res;
+        const d = res.data && typeof res.data === 'object' ? res.data : res;
+        if (Array.isArray(d)) return d;
+        const keys = ['dealerCatalog', 'catalog', 'dealersMaster', 'hierarchy', 'dealers', 'rows', 'items', 'records', 'list', 'results'];
+        for (const k of keys) {
+          if (Array.isArray(d[k])) return d[k];
+          if (res[k] && Array.isArray(res[k])) return res[k];
+        }
+        return [];
+      }
+
+      function hasCatalogMetadataFields(item) {
+        if (!item || typeof item !== 'object') return false;
+        return Boolean(
+          item.branch ?? item.Branch ??
+          item.zone ?? item.Zone ??
+          item.city ?? item.City ??
+          item.branchRegion ?? item.Branch_Region ?? item['Branch Region'] ?? item.branch_region ??
+          item.district ?? item.District ??
+          item.dealerCategory1 ?? item['Dealer Category 1'] ?? item.dealer_category_1 ?? item.cat1
+        );
+      }
+
+      function extractCatalogRows(d, rawFilters) {
+        const candidate =
+          (Array.isArray(d.dealerCatalog) && d.dealerCatalog) ||
+          (Array.isArray(d.catalog) && d.catalog) ||
+          (Array.isArray(d.dealersMaster) && d.dealersMaster) ||
+          (Array.isArray(d.hierarchy) && d.hierarchy) ||
+          (Array.isArray(rawFilters?.catalog) && rawFilters.catalog) ||
+          (Array.isArray(d.dealers) && d.dealers.some(hasCatalogMetadataFields) && d.dealers) ||
+          (Array.isArray(d.rows) && d.rows.some(hasCatalogMetadataFields) && d.rows) ||
+          (Array.isArray(d.items) && d.items.some(hasCatalogMetadataFields) && d.items) ||
+          (Array.isArray(d.records) && d.records.some(hasCatalogMetadataFields) && d.records) ||
+          (Array.isArray(d.list) && d.list.some(hasCatalogMetadataFields) && d.list) ||
+          [];
+
+        const source =
+          candidate.length > 0
+            ? candidate
+            : Array.isArray(rawFilters?.dealers) && rawFilters.dealers.some(hasCatalogMetadataFields)
+              ? rawFilters.dealers
+              : [];
+
+        return source
+          .filter((item) => item && typeof item === 'object')
+          .map((item) => {
+            const dealerCode = String(
+              item.dealerCode ?? item['Dealer Code'] ?? item.dealer_code ?? item.code ?? item.value ?? item.id ?? ''
+            ).trim();
+            const dealerName = String(
+              item.dealerName ?? item.Dealer ?? item.dealer ?? item.dealer_name ?? item.name ?? item.label ?? ''
+            ).trim();
+            return {
+              zone: String(item.zone ?? item.Zone ?? '').trim(),
+              branch: String(item.branch ?? item.Branch ?? '').trim(),
+              region: String(
+                item.branchRegion ?? item.Branch_Region ?? item['Branch Region'] ?? item.branch_region ?? item.region ?? item.Region ?? ''
+              ).trim(),
+              city: String(item.city ?? item.City ?? '').trim(),
+              district: String(item.district ?? item.District ?? '').trim(),
+              dealer: dealerCode,
+              dealerLabel: dealerCode && dealerName ? `${dealerCode} · ${dealerName}` : dealerName || dealerCode,
+              cat1: String(
+                item.dealerCategory1 ?? item['Dealer Category 1'] ?? item.dealer_category_1 ?? item.cat1 ?? item.category1 ?? ''
+              ).trim(),
+              cat2: String(
+                item.dealerCategory2 ?? item['Dealer Category 2'] ?? item.dealer_category_2 ?? item.cat2 ?? item.category2 ?? ''
+              ).trim(),
+              tier: String(item.tierCategory ?? item['Tier Category'] ?? item.tier_category ?? item.tier ?? item.Tier ?? '').trim(),
+              dsp: String(item.dsp ?? item.DSP ?? '').trim(),
+            };
+          })
+          .filter((row) => row.branch || row.dealer || row.city || row.district || row.region);
       }
 
       function parseDateHeaderEntry(entry) {
@@ -2648,10 +2764,32 @@
           throw err;
         }
 
+        // Retain User_Access Column F (Category) explicitly without mapping to Cat1/Cat2
+        const assignedCategory = String(userRaw.category ?? userRaw.assignedCategory ?? d.category ?? '').trim();
+
         const authorisedFilters = normalizeAuthorisedFilters(
           d.authorisedFilters || d.authorizedFilters || d.scopeFilters || userRaw.authorisedFilters || userRaw.authorizedFilters || userRaw.scope || d.scope,
-          userRaw
+          userRaw,
+          roleKey
         );
+
+        if ((roleKey === 'branch' || roleKey === 'category') && authorisedFilters.branch.length === 0) {
+          const err = new Error(
+            `Access Denied: Assigned Branch is missing in User_Access for ${ROLE_DISPLAY_LABELS[roleKey] || roleRaw}.`
+          );
+          err.isAuthDenied = true;
+          err.serverPayload = raw;
+          throw err;
+        }
+
+        if (roleKey === 'regional' && authorisedFilters.zone.length === 0 && authorisedFilters.branch.length === 0) {
+          const err = new Error(
+            'Access Denied: Assigned Zone is missing in User_Access for Regional Head.'
+          );
+          err.isAuthDenied = true;
+          err.serverPayload = raw;
+          throw err;
+        }
 
         const serverModules =
           d.allowedModules || d.modules || d.permissions?.modules || userRaw.allowedModules || null;
@@ -2682,23 +2820,38 @@
           }
         }
 
+        const zoneScopeLabel = String(
+          (authorisedFilters.zone.length > 0 ? authorisedFilters.zone.join(', ') : '') || userRaw.zone || 'All Zones'
+        ).trim();
+
+        const branchScopeLabel =
+          roleKey === 'regional'
+            ? `All Branches (${zoneScopeLabel})`
+            : roleKey === 'branch' || roleKey === 'category'
+              ? `Assigned Branch only (${authorisedFilters.branch.join(', ')})`
+              : String(
+                  (authorisedFilters.branch.length > 0 ? authorisedFilters.branch.join(', ') : '') ||
+                    userRaw.branch ||
+                    'All Branches'
+                ).trim();
+
         return {
           user: {
             name: userName,
             email: String(userRaw.email || d.email || '').trim(),
             roleLabel: String(roleRaw || ROLE_DISPLAY_LABELS[roleKey]).trim(),
             roleKey,
-            branch:
-              String(
-                userRaw.branch ||
-                  (authorisedFilters.branch.length > 0 ? authorisedFilters.branch.join(', ') : '') ||
-                  (authorisedFilters.zone.length > 0 ? `${authorisedFilters.zone.join(', ')} Zone` : 'All Branches')
-              ).trim(),
-            zone: String(userRaw.zone || authorisedFilters.zone.join(', ') || 'All Zones').trim(),
+            branch: branchScopeLabel,
+            zone: zoneScopeLabel,
+            assignedCategory,
           },
           authorisedFilters,
           allowedModules,
           filterOptions: rawFilters,
+          catalog: extractCatalogRows(d, rawFilters),
+          zoneBranchMap: d.zoneBranchMap || rawFilters.zoneBranchMap || null,
+          supportsFilterOptions: Boolean(d.supportsFilterOptions || d.capabilities?.filterOptions || rawFilters.supportsFilterOptions),
+          filterOptionsUnsupported: false,
           monthHeaders: parsedMonths,
           financialYearsRaw,
           defaultFinancialYear,
@@ -2726,6 +2879,7 @@
           roleKey: null,
           branch: '',
           zone: '',
+          assignedCategory: '',
           authorisedFilters: {},
           allowedModules: [],
         },
@@ -2736,6 +2890,10 @@
           defaultFinancialYear: '',
           months: [],
           filterOptions: {},
+          catalog: [],
+          zoneBranchMap: null,
+          supportsFilterOptions: false,
+          filterOptionsUnsupported: false,
           dateRangeLabel: '',
           lastUpdated: '',
         },
@@ -2752,8 +2910,6 @@
           dealer: 'ALL',
           cat1: 'ALL',
           cat2: 'ALL',
-          scheme: 'ALL',
-          sa: 'ALL',
         },
         lockedFilterKeys: new Set(),
         execRankingTab: 'top10',
@@ -2773,47 +2929,66 @@
         dqFilter: 'ALL',
         charts: {},
         dashboardCache: new Map(),
+        filterOptionsCache: new Map(),
+        dealerCatalogCache: new Map(),
         dashboardData: null,
         dashboardFilterKey: '',
         dashboardLoading: false,
         dashboardError: '',
         dashboardReqSeq: 0,
+        filterReqSeq: 0,
+        cascadeCycleSeq: 0,
+        filterOptionsLastSyncKey: '',
+        filterRefreshTimer: null,
       };
+
+      function getAuthScopeCachePrefix() {
+        const z = (STATE.auth.authorisedFilters?.zone || []).join(',');
+        const b = (STATE.auth.authorisedFilters?.branch || []).join(',');
+        return `${STATE.auth.roleKey || 'anon'}|Z:${z}|B:${b}|C:${STATE.auth.assignedCategory || ''}`;
+      }
+
+      function setFilterRefreshLoadingState(isLoading, message = 'Updating filters & dashboard…') {
+        const badge = document.getElementById('filter-loading-badge');
+        const textEl = document.getElementById('filter-loading-text');
+        if (textEl && message) textEl.textContent = message;
+        if (badge) badge.classList.toggle('hidden', !isLoading);
+      }
 
       const ROUTE_META = {
         executive: {
           title: 'Executive Dashboard',
-          subtitle: 'Room Air Conditioning · Dealer Sales Performance (Apr 2021 onwards)',
+          subtitle: 'Room Air Conditioning · Unit Sales Quantity Performance (Apr 2021 onwards)',
           showGlobalFilters: true,
         },
         'dealer-performance': {
           title: 'Dealer Performance',
-          subtitle: 'Granular dealer-wise Room AC sales directory with search, sorting & category filters',
+          subtitle: 'Granular dealer-wise Room AC quantity sales directory with search, sorting & category filters',
           showGlobalFilters: false,
         },
         'branch-performance': {
           title: 'Branch Performance',
-          subtitle: 'Branch-wise comparative Room AC sales & YoY performance',
+          subtitle: 'Branch-wise comparative Room AC unit sales & YoY performance',
           showGlobalFilters: true,
         },
         'category-analysis': {
           title: 'Category Analysis',
-          subtitle: 'Breakdown across Dealer Category 1 & 2, RA Scheme, SA Category, Tier & DSP Status',
+          subtitle: 'Quantity breakdown across Dealer Category 1 & 2, Tier & DSP Status',
           showGlobalFilters: true,
         },
         'monthly-sales': {
           title: 'Monthly Sales Analysis',
-          subtitle: 'Dynamic monthly sales trajectory & comparable YoY variance',
+          subtitle: 'Dynamic monthly quantity trajectory & comparable YoY variance',
           showGlobalFilters: true,
         },
         'dealer-ranking': {
           title: 'Dealer Ranking',
-          subtitle: 'Top, bottom (including negative returns) & full dealer network leaderboard',
+          subtitle: 'Top, bottom (including negative sales quantities) & full dealer network leaderboard',
           showGlobalFilters: true,
         },
         'dealer-profile': {
           title: 'Dealer Profile',
-          subtitle: 'Master information, April 2021+ monthly history, YoY growth & DSP status',
+          subtitle: 'Master information, April 2021+ monthly quantity history, YoY growth & DSP status',
           showGlobalFilters: false,
         },
         'data-quality': {
@@ -2843,8 +3018,49 @@
       const BASE_FONT = { family: 'Commissioner, sans-serif', size: 11 };
 
       /* ==========================================================================
-         5. DYNAMIC BOOTSTRAP FILTER POPULATION & RBAC UI ENFORCEMENT
+         5. DYNAMIC BOOTSTRAP FILTER POPULATION, CASCADING & RBAC UI ENFORCEMENT
          ========================================================================== */
+      const FILTER_UI_CONFIG = Object.freeze({
+        zone: { id: 'filter-zone', defaultLabel: 'All Zones', optionKeys: ['zones', 'zone', 'Zone'], authKey: 'zone' },
+        branch: { id: 'filter-branch', defaultLabel: 'All Branches', optionKeys: ['branches', 'branch', 'Branch'], authKey: 'branch' },
+        region: { id: 'filter-region', defaultLabel: 'All Branch Regions', optionKeys: ['branchRegions', 'branch_regions', 'regions', 'region', 'Branch_Region'], authKey: 'region' },
+        city: { id: 'filter-city', defaultLabel: 'All Cities', optionKeys: ['cities', 'city', 'City'], authKey: 'city' },
+        district: { id: 'filter-district', defaultLabel: 'All Districts', optionKeys: ['districts', 'district', 'District'], authKey: 'district' },
+        dealer: { id: 'filter-dealer', defaultLabel: 'All Dealers', optionKeys: ['dealers', 'dealerList', 'dealer', 'Dealer'], authKey: null },
+        cat1: { id: 'filter-cat1', defaultLabel: 'All Dealer Category 1', optionKeys: ['dealerCategory1', 'dealerCategories1', 'cat1', 'category1', 'Dealer Category 1'], authKey: 'cat1' },
+        cat2: { id: 'filter-cat2', defaultLabel: 'All Dealer Category 2', optionKeys: ['dealerCategory2', 'dealerCategories2', 'cat2', 'category2', 'Dealer Category 2'], authKey: 'cat2' },
+        tier: { id: 'filter-tier', defaultLabel: 'All Tiers', optionKeys: ['tierCategories', 'tiers', 'tier', 'Tier Category'], authKey: 'tier' },
+        dsp: { id: 'filter-dsp', defaultLabel: 'All DSP Status', optionKeys: ['dspStatuses', 'dsp', 'dsps', 'DSP'], authKey: 'dsp' },
+      });
+
+      const MORE_FILTER_KEYS = Object.freeze(['region', 'city', 'district', 'dealer', 'cat1', 'cat2']);
+
+      // Hierarchy: Branch -> Branch Region -> City -> District -> Dealer (+ Dealer Category 1 & 2)
+      const CASCADE_PARENTS = Object.freeze({
+        zone: [],
+        branch: ['zone'],
+        region: ['zone', 'branch', 'tier', 'dsp'],
+        city: ['zone', 'branch', 'region', 'tier', 'dsp'],
+        district: ['zone', 'branch', 'region', 'city', 'tier', 'dsp'],
+        cat1: ['zone', 'branch', 'region', 'city', 'district', 'tier', 'dsp'],
+        cat2: ['zone', 'branch', 'region', 'city', 'district', 'cat1', 'tier', 'dsp'],
+        dealer: ['zone', 'branch', 'region', 'city', 'district', 'cat1', 'cat2', 'tier', 'dsp'],
+        tier: [],
+        dsp: [],
+      });
+
+      const CASCADE_DOWNSTREAM_MAP = Object.freeze({
+        zone: ['branch', 'region', 'city', 'district', 'cat1', 'cat2', 'dealer'],
+        branch: ['region', 'city', 'district', 'cat1', 'cat2', 'dealer'],
+        region: ['city', 'district', 'cat1', 'cat2', 'dealer'],
+        city: ['district', 'cat1', 'cat2', 'dealer'],
+        district: ['cat1', 'cat2', 'dealer'],
+        cat1: ['cat2', 'dealer'],
+        cat2: ['dealer'],
+        tier: ['region', 'city', 'district', 'cat1', 'cat2', 'dealer'],
+        dsp: ['region', 'city', 'district', 'cat1', 'cat2', 'dealer'],
+      });
+
       function normalizeSelectOption(item) {
         if (item === null || item === undefined) return null;
         if (typeof item === 'string' || typeof item === 'number') {
@@ -2852,29 +3068,56 @@
           return v ? { value: v, label: v } : null;
         }
         if (typeof item === 'object') {
-          const val = String(item.value ?? item.code ?? item.dealerCode ?? item.id ?? item.fyKey ?? item.key ?? item.label ?? item.name ?? '').trim();
-          const code = item.code || item.dealerCode;
-          const name = item.name || item.dealerName || item.dealer;
-          const label = code && name ? `${code} · ${name}` : String(item.label ?? item.displayLabel ?? item.name ?? val).trim();
+          const code = String(item.dealerCode ?? item['Dealer Code'] ?? item.dealer_code ?? item.code ?? '').trim();
+          const name = String(item.dealerName ?? item.Dealer ?? item.dealer ?? item.dealer_name ?? item.name ?? '').trim();
+          const val = String(code || (item.value ?? item.id ?? item.fyKey ?? item.key ?? item.label ?? name) || '').trim();
+          const label = code && name ? `${code} · ${name}` : String(item.label ?? item.displayLabel ?? name ?? val).trim();
           return val ? { value: val, label: label || val } : null;
         }
         return null;
       }
 
-      function populateSelect(id, options, defaultLabel) {
+      function deduplicateNormalizedOptions(options) {
+        const seen = new Set();
+        const result = [];
+        options.forEach((opt) => {
+          if (!opt || !opt.value) return;
+          const key = opt.value.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+          result.push(opt);
+        });
+        return result;
+      }
+
+      function populateSelect(id, options, defaultLabel, { showEmptyOptionHint = false } = {}) {
         const el = document.getElementById(id);
         if (!el) return;
         const prev = el.value;
-        const normalized = (Array.isArray(options) ? options : []).map(normalizeSelectOption).filter(Boolean);
+        const normalized = deduplicateNormalizedOptions(
+          (Array.isArray(options) ? options : []).map(normalizeSelectOption).filter(Boolean)
+        );
+        const defaultOptText =
+          defaultLabel && showEmptyOptionHint && normalized.length === 0
+            ? `${defaultLabel} (No matching options)`
+            : defaultLabel;
+        const emptyHintRow =
+          showEmptyOptionHint && normalized.length === 0
+            ? '<option value="" disabled>No matching records for active filters</option>'
+            : '';
+
         el.innerHTML =
-          (defaultLabel ? `<option value="ALL">${escapeHtml(defaultLabel)}</option>` : '') +
+          (defaultOptText ? `<option value="ALL">${escapeHtml(defaultOptText)}</option>` : '') +
           normalized
             .map((opt) => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</option>`)
-            .join('');
-        if (Array.from(el.options).some((o) => o.value === prev)) {
+            .join('') +
+          emptyHintRow;
+
+        if (Array.from(el.options).some((o) => !o.disabled && o.value === prev)) {
           el.value = prev;
         } else if (el.options.length > 0) {
-          el.value = el.options[0].value;
+          const firstEnabled = Array.from(el.options).find((o) => !o.disabled);
+          if (firstEnabled) el.value = firstEnabled.value;
         }
       }
 
@@ -2886,6 +3129,11 @@
           }
         }
         return [];
+      }
+
+      function hasFilterKey(filterObj, ...candidateKeys) {
+        if (!filterObj || typeof filterObj !== 'object') return false;
+        return candidateKeys.some((k) => Array.isArray(filterObj[k]));
       }
 
       function deriveFinancialYearsFromMonthHeaders(headers) {
@@ -2909,9 +3157,486 @@
           });
       }
 
+      function getAuthorisedOptionsForKey(key, sourceFiltersObj) {
+        const cfg = FILTER_UI_CONFIG[key];
+        if (!cfg) return [];
+        const fo = sourceFiltersObj || STATE.bootstrapMeta.filterOptions || {};
+        const authF = STATE.auth.authorisedFilters || {};
+        let list = pickFilterList(fo, ...cfg.optionKeys);
+        const allowed = cfg.authKey && Array.isArray(authF[cfg.authKey]) ? authF[cfg.authKey] : [];
+
+        // Regional branch lookup by Zone if zoneBranchMap is available
+        if (
+          key === 'branch' &&
+          STATE.auth.roleKey === 'regional' &&
+          allowed.length === 0 &&
+          Array.isArray(authF.zone) &&
+          authF.zone.length > 0
+        ) {
+          const zMap = STATE.bootstrapMeta.zoneBranchMap;
+          if (zMap && typeof zMap === 'object') {
+            const zoneBranches = new Set();
+            authF.zone.forEach((z) => {
+              toArray(zMap[z] || zMap[z.toUpperCase()] || zMap[z.toLowerCase()]).forEach((b) => zoneBranches.add(b));
+            });
+            if (zoneBranches.size > 0) {
+              const allowedLower = new Set(Array.from(zoneBranches).map((b) => b.toLowerCase()));
+              const filtered = list.filter((item) => {
+                const norm = normalizeSelectOption(item);
+                return norm && allowedLower.has(norm.value.toLowerCase());
+              });
+              list = filtered.length > 0 ? filtered : Array.from(zoneBranches);
+            }
+          }
+        }
+
+        if (allowed.length > 0) {
+          const allowedSet = new Set(allowed.map((x) => String(x).toLowerCase()));
+          const narrowed = list.filter((item) => {
+            const norm = normalizeSelectOption(item);
+            return norm && allowedSet.has(norm.value.toLowerCase());
+          });
+          return narrowed.length > 0 ? narrowed : allowed;
+        }
+        return list;
+      }
+
+      function getDynamicScopeDisplay() {
+        const { roleKey, zone, branch, assignedCategory } = STATE.auth;
+        const selectedBranch = STATE.filters.branch;
+        if (roleKey === 'regional') {
+          if (selectedBranch && selectedBranch !== 'ALL') {
+            return {
+              scopeText: `Selected Branch: ${selectedBranch} (${zone})`,
+              shortBadge: `Regional · ${selectedBranch} (${zone})`,
+            };
+          }
+          return {
+            scopeText: `All Branches (${zone})`,
+            shortBadge: `Regional · All Branches (${zone})`,
+          };
+        }
+        if (roleKey === 'branch') {
+          const assigned = (STATE.auth.authorisedFilters?.branch || [])[0] || branch;
+          return {
+            scopeText: `Assigned Branch only (${assigned})`,
+            shortBadge: 'BM · Assigned Branch only',
+          };
+        }
+        if (roleKey === 'category') {
+          const assigned = (STATE.auth.authorisedFilters?.branch || [])[0] || branch;
+          const catNote = assignedCategory ? ` · User_Access Category (retained): ${assignedCategory}` : '';
+          return {
+            scopeText: `Assigned Branch only (${assigned})${catNote}`,
+            shortBadge: 'Category · Assigned Branch only',
+          };
+        }
+        if (selectedBranch && selectedBranch !== 'ALL') {
+          return {
+            scopeText: `Selected Branch: ${selectedBranch} (${zone})`,
+            shortBadge: `Admin · ${selectedBranch}`,
+          };
+        }
+        return {
+          scopeText: 'All Zones & All Branches',
+          shortBadge: 'Admin · Full Access',
+        };
+      }
+
+      function updateDynamicScopeSummary() {
+        if (!STATE.auth.authenticated) return;
+        const { scopeText, shortBadge } = getDynamicScopeDisplay();
+        const scopeSummary = formatAuthorisedFiltersSummary(STATE.auth.authorisedFilters, STATE.auth);
+        const bannerText = document.getElementById('role-banner-text');
+        const bannerMeta = document.getElementById('role-banner-meta');
+        const phaseSummary = document.getElementById('phase2-live-summary');
+        const netCaption = document.getElementById('kpi-network-caption');
+
+        if (bannerText) {
+          bannerText.textContent =
+            `Authenticated: ${STATE.auth.name} (${STATE.auth.roleLabel}) · Scope: ${scopeText} · Authorised Filters: ${scopeSummary}`;
+        }
+        if (bannerMeta) {
+          bannerMeta.textContent = shortBadge;
+        }
+        if (phaseSummary) {
+          phaseSummary.textContent = `Signed in as ${STATE.auth.name} (${STATE.auth.roleLabel}) · Scope: ${scopeText}.`;
+        }
+        if (netCaption) {
+          netCaption.textContent = `Scope: ${scopeText}`;
+        }
+      }
+
+      function restoreFallbackMoreFiltersFromBootstrap(downstreamKeys) {
+        const fo = STATE.bootstrapMeta.filterOptions || {};
+        (downstreamKeys || MORE_FILTER_KEYS).forEach((depKey) => {
+          if (STATE.lockedFilterKeys.has(depKey)) return;
+          const cfg = FILTER_UI_CONFIG[depKey];
+          const el = document.getElementById(cfg.id);
+          if (!el) return;
+          const fallbackList = getAuthorisedOptionsForKey(depKey, fo);
+          populateSelect(cfg.id, fallbackList, cfg.defaultLabel);
+          el.value = STATE.filters[depKey] || 'ALL';
+          el.disabled = false;
+          delete el.dataset.cascadeLoading;
+        });
+      }
+
+      function getActiveCatalogForCurrentScope() {
+        if ((STATE.bootstrapMeta.catalog || []).length > 0) {
+          return STATE.bootstrapMeta.catalog;
+        }
+        const branchVal = STATE.filters.branch || 'ALL';
+        const branchKey = `${getAuthScopeCachePrefix()}|branch:${branchVal}`;
+        if (STATE.dealerCatalogCache.has(branchKey)) {
+          return STATE.dealerCatalogCache.get(branchKey);
+        }
+        const allKey = `${getAuthScopeCachePrefix()}|branch:ALL`;
+        if (STATE.dealerCatalogCache.has(allKey)) {
+          return STATE.dealerCatalogCache.get(allKey);
+        }
+        return [];
+      }
+
+      function applyCascadingFilters(changedKey, { preserveInvalid = false } = {}) {
+        const catalog = getActiveCatalogForCurrentScope();
+        const downstream = changedKey ? CASCADE_DOWNSTREAM_MAP[changedKey] || [] : MORE_FILTER_KEYS;
+        const authF = STATE.auth.authorisedFilters || {};
+
+        downstream.forEach((depKey) => {
+          if (STATE.lockedFilterKeys.has(depKey)) return;
+          const cfg = FILTER_UI_CONFIG[depKey];
+          const el = document.getElementById(cfg.id);
+          if (!el) return;
+
+          if (catalog.length > 0) {
+            // Compute valid options using ONLY strictly upstream parent filters of depKey (allows switching siblings cleanly)
+            const parentKeys = CASCADE_PARENTS[depKey] || [];
+            const activeParents = parentKeys.filter((pk) => STATE.filters[pk] && STATE.filters[pk] !== 'ALL');
+            const matchingRows = catalog.filter((row) =>
+              activeParents.every((pk) => {
+                const rowVal = String(row[pk] || '').trim().toLowerCase();
+                // Some getDealerList rows might omit zone when already server-filtered by user's Zone
+                if (pk === 'zone' && !rowVal) return true;
+                return rowVal === String(STATE.filters[pk]).toLowerCase();
+              })
+            );
+
+            const optionMap = new Map();
+            matchingRows.forEach((row) => {
+              const val = String(row[depKey] || '').trim();
+              if (!val) return;
+              const mapKey = val.toLowerCase();
+              if (!optionMap.has(mapKey)) {
+                optionMap.set(
+                  mapKey,
+                  depKey === 'dealer' ? { value: val, label: row.dealerLabel || val } : { value: val, label: val }
+                );
+              }
+            });
+
+            const derived = Array.from(optionMap.values()).sort((a, b) => a.label.localeCompare(b.label));
+            const authList = cfg.authKey && Array.isArray(authF[cfg.authKey]) ? authF[cfg.authKey] : [];
+            const authAllowed = new Set(authList.map((opt) => String(opt).trim().toLowerCase()).filter(Boolean));
+            const finalOpts =
+              authAllowed.size > 0
+                ? derived.filter((item) => authAllowed.has(item.value.toLowerCase()))
+                : derived;
+
+            const hasActiveParent = activeParents.length > 0;
+            populateSelect(cfg.id, finalOpts, cfg.defaultLabel, { showEmptyOptionHint: hasActiveParent });
+            el.disabled = false;
+            delete el.dataset.cascadeLoading;
+
+            const curVal = STATE.filters[depKey] || 'ALL';
+            const stillValid = Array.from(el.options).some((o) => !o.disabled && o.value === curVal);
+            if (!stillValid) {
+              STATE.filters[depKey] = 'ALL';
+              el.value = 'ALL';
+            } else {
+              el.value = curVal;
+            }
+          } else {
+            // Server-driven cascading: immediately clear stale downstream selections & stale options while backend loads
+            if (!preserveInvalid) {
+              STATE.filters[depKey] = 'ALL';
+            }
+            if (!STATE.bootstrapMeta.filterOptionsUnsupported && MORE_FILTER_KEYS.includes(depKey)) {
+              el.innerHTML = `<option value="ALL">${escapeHtml(cfg.defaultLabel)} (Refreshing…)</option>`;
+              el.value = 'ALL';
+              el.dataset.cascadeLoading = '1';
+              el.disabled = true;
+            } else if (!preserveInvalid) {
+              el.value = 'ALL';
+            }
+          }
+        });
+
+        updateDynamicScopeSummary();
+      }
+
+      function syncCascadedOptionsFromServer(serverAvailableFilters, triggerChangedKey = null) {
+        if (!serverAvailableFilters || typeof serverAvailableFilters !== 'object') return;
+        // When full authorised catalog is present client-side, parent-scoped cascading is exact; keep catalog-derived options.
+        if ((STATE.bootstrapMeta.catalog || []).length > 0 && !triggerChangedKey) return;
+
+        MORE_FILTER_KEYS.forEach((key) => {
+          if (STATE.lockedFilterKeys.has(key)) return;
+          const cfg = FILTER_UI_CONFIG[key];
+          const el = document.getElementById(cfg.id);
+          if (!el) return;
+
+          const currentVal = STATE.filters[key] || 'ALL';
+          // Preserve sibling options in the changed dropdown itself and all upstream dropdowns
+          if (triggerChangedKey && !(CASCADE_DOWNSTREAM_MAP[triggerChangedKey] || []).includes(key)) {
+            if (el.dataset.cascadeLoading === '1') {
+              el.disabled = false;
+              delete el.dataset.cascadeLoading;
+            }
+            return;
+          }
+          if (!hasFilterKey(serverAvailableFilters, ...cfg.optionKeys)) {
+            if (el.dataset.cascadeLoading === '1') {
+              restoreFallbackMoreFiltersFromBootstrap([key]);
+            }
+            return;
+          }
+          // When triggered passively by getDashboardData (triggerChangedKey === null), do not collapse active dropdowns
+          if (!triggerChangedKey && currentVal !== 'ALL') return;
+
+          const serverList = pickFilterList(serverAvailableFilters, ...cfg.optionKeys);
+          const authF = STATE.auth.authorisedFilters || {};
+          const allowed = cfg.authKey && Array.isArray(authF[cfg.authKey]) ? authF[cfg.authKey] : [];
+          let finalList = serverList;
+          if (allowed.length > 0 && serverList.length > 0) {
+            const allowedSet = new Set(allowed.map((x) => String(x).toLowerCase()));
+            finalList = serverList.filter((item) => {
+              const norm = normalizeSelectOption(item);
+              return norm && allowedSet.has(norm.value.toLowerCase());
+            });
+          }
+
+          const hasActiveParent = (CASCADE_PARENTS[key] || []).some(
+            (pk) => STATE.filters[pk] && STATE.filters[pk] !== 'ALL'
+          );
+          populateSelect(cfg.id, finalList, cfg.defaultLabel, { showEmptyOptionHint: hasActiveParent });
+          el.disabled = false;
+          delete el.dataset.cascadeLoading;
+
+          if (Array.from(el.options).some((o) => !o.disabled && o.value === currentVal)) {
+            el.value = currentVal;
+            STATE.filters[key] = currentVal;
+          } else {
+            el.value = 'ALL';
+            STATE.filters[key] = 'ALL';
+          }
+        });
+        updateMoreFiltersCount();
+      }
+
+      function buildFilterOptionsRequestParams() {
+        return {
+          fy: STATE.filters.fy,
+          financialYear: STATE.filters.fy,
+          zone: STATE.filters.zone,
+          branch: STATE.filters.branch,
+          branchRegion: STATE.filters.region,
+          region: STATE.filters.region,
+          city: STATE.filters.city,
+          district: STATE.filters.district,
+          dealerCategory1: STATE.filters.cat1,
+          cat1: STATE.filters.cat1,
+          dealerCategory2: STATE.filters.cat2,
+          cat2: STATE.filters.cat2,
+          tierCategory: STATE.filters.tier,
+          tier: STATE.filters.tier,
+          dsp: STATE.filters.dsp,
+        };
+      }
+
+      async function fetchDealerCatalogViaDealerList(changedKey, cycleSeq = null) {
+        if (!STATE.auth.authenticated) return [];
+        const branchVal = STATE.filters.branch || 'ALL';
+        const branchCacheKey = `${getAuthScopeCachePrefix()}|branch:${branchVal}`;
+
+        if (STATE.dealerCatalogCache.has(branchCacheKey)) {
+          if (cycleSeq !== null && cycleSeq !== STATE.cascadeCycleSeq) return null;
+          applyCascadingFilters(changedKey);
+          updateMoreFiltersCount();
+          return STATE.dealerCatalogCache.get(branchCacheKey);
+        }
+
+        const baseParams = {
+          fy: STATE.filters.fy,
+          financialYear: STATE.filters.fy,
+          zone: STATE.filters.zone,
+          branch: branchVal,
+          limit: 2000,
+          pageSize: 2000,
+          perPage: 2000,
+          page: 1,
+        };
+
+        try {
+          const firstRes = await jsonpRequest(API_ACTIONS.getDealerList, baseParams);
+          if (cycleSeq !== null && cycleSeq !== STATE.cascadeCycleSeq) return null;
+          if (isFailurePayload(firstRes)) {
+            if (isAuthFailurePayload(firstRes)) {
+              const authErr = new Error(extractErrorMessage(firstRes, 'Access Denied'));
+              authErr.isAuthDenied = true;
+              throw authErr;
+            }
+            return null;
+          }
+
+          let rawRows = extractDealerListArrayFromPayload(firstRes);
+          const metaSrc = (firstRes.data && typeof firstRes.data === 'object' && !Array.isArray(firstRes.data))
+            ? firstRes.data
+            : firstRes;
+          const pag = metaSrc.pagination || metaSrc.meta || metaSrc;
+          const totalCount = toFiniteNumber(
+            pag.totalCount ?? pag.totalRows ?? pag.totalRecords ?? pag.totalDealers ?? pag.total ?? pag.count
+          );
+          const explicitPages = toFiniteNumber(pag.totalPages ?? pag.pages ?? pag.pageCount);
+          const inferredPages =
+            explicitPages ||
+            (totalCount && rawRows.length > 0 && rawRows.length < totalCount
+              ? Math.ceil(totalCount / rawRows.length)
+              : 1);
+
+          // Fetch remaining pages cleanly in batches of 4 if getDealerList paginated
+          let lastPageRes = firstRes;
+          if (inferredPages > 1 && rawRows.length > 0) {
+            const maxPages = Math.min(inferredPages, 25);
+            for (let startPage = 2; startPage <= maxPages; startPage += 4) {
+              if (cycleSeq !== null && cycleSeq !== STATE.cascadeCycleSeq) return null;
+              const batch = [];
+              for (let p = startPage; p < startPage + 4 && p <= maxPages; p++) {
+                batch.push(jsonpRequest(API_ACTIONS.getDealerList, { ...baseParams, page: p }));
+              }
+              const pageResults = await Promise.all(batch);
+              pageResults.forEach((pRes) => {
+                if (!isFailurePayload(pRes)) {
+                  lastPageRes = pRes;
+                  rawRows = rawRows.concat(extractDealerListArrayFromPayload(pRes));
+                }
+              });
+            }
+          } else {
+            let nextPageNum = 2;
+            while (nextPageNum <= 25) {
+              const curMeta = (lastPageRes?.data && typeof lastPageRes.data === 'object' && !Array.isArray(lastPageRes.data))
+                ? lastPageRes.data
+                : lastPageRes;
+              const curPag = curMeta?.pagination || curMeta?.meta || curMeta || {};
+              if (curPag.hasMore !== true && curPag.hasNext !== true && !curPag.nextPage) break;
+              if (cycleSeq !== null && cycleSeq !== STATE.cascadeCycleSeq) return null;
+              const nextRes = await jsonpRequest(API_ACTIONS.getDealerList, { ...baseParams, page: nextPageNum });
+              if (isFailurePayload(nextRes)) break;
+              const nextBatch = extractDealerListArrayFromPayload(nextRes);
+              if (nextBatch.length === 0) break;
+              rawRows = rawRows.concat(nextBatch);
+              lastPageRes = nextRes;
+              nextPageNum += 1;
+            }
+          }
+
+          if (cycleSeq !== null && cycleSeq !== STATE.cascadeCycleSeq) return null;
+          const normalizedCatalog = extractCatalogRows({ dealerCatalog: rawRows }, {});
+          if (normalizedCatalog.length === 0) return null;
+
+          STATE.dealerCatalogCache.set(branchCacheKey, normalizedCatalog);
+          // Promote full-scope catalog if fetched with Branch = ALL (or single locked branch)
+          if (branchVal === 'ALL' || STATE.lockedFilterKeys.has('branch')) {
+            STATE.bootstrapMeta.catalog = normalizedCatalog;
+            if (branchVal === 'ALL' && STATE.auth.roleKey === 'regional' && !STATE.lockedFilterKeys.has('branch')) {
+              const branchesInZone = Array.from(new Set(normalizedCatalog.map((r) => r.branch).filter(Boolean))).sort();
+              if (branchesInZone.length > 0) {
+                populateSelect('filter-branch', branchesInZone, 'All Branches');
+                document.getElementById('filter-branch').value = STATE.filters.branch || 'ALL';
+              }
+            }
+          }
+
+          applyCascadingFilters(changedKey);
+          updateMoreFiltersCount();
+          return normalizedCatalog;
+        } catch (err) {
+          if (err?.isAuthDenied) throw err;
+          return null;
+        }
+      }
+
+      async function fetchServerCascadedFilterOptions(changedKey, cycleSeq = null) {
+        if (!STATE.auth.authenticated) return null;
+
+        // Fast path: if full catalog or branch catalog is already cached locally, cascade in 0ms
+        const cachedBranchCatalog = getActiveCatalogForCurrentScope();
+        if (cachedBranchCatalog.length > 0 && (STATE.bootstrapMeta.catalog.length > 0 || STATE.dealerCatalogCache.has(`${getAuthScopeCachePrefix()}|branch:${STATE.filters.branch || 'ALL'}`))) {
+          applyCascadingFilters(changedKey);
+          updateMoreFiltersCount();
+          return { fromCatalogCache: true };
+        }
+
+        if (STATE.bootstrapMeta.filterOptionsUnsupported) {
+          const fallbackRows = await fetchDealerCatalogViaDealerList(changedKey, cycleSeq);
+          if (fallbackRows && fallbackRows.length > 0) return { fromDealerList: true };
+          restoreFallbackMoreFiltersFromBootstrap(changedKey ? CASCADE_DOWNSTREAM_MAP[changedKey] : MORE_FILTER_KEYS);
+          return null;
+        }
+
+        const params = buildFilterOptionsRequestParams();
+        const cacheKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(params)}`;
+        if (STATE.filterOptionsCache.has(cacheKey)) {
+          if (cycleSeq !== null && cycleSeq !== STATE.cascadeCycleSeq) return null;
+          const cachedFilters = STATE.filterOptionsCache.get(cacheKey);
+          STATE.filterOptionsLastSyncKey = cacheKey;
+          syncCascadedOptionsFromServer(cachedFilters, changedKey);
+          return cachedFilters;
+        }
+
+        const reqId = ++STATE.filterReqSeq;
+        try {
+          const res = await jsonpRequest(API_ACTIONS.getFilterOptions, params);
+          if (reqId !== STATE.filterReqSeq) return null;
+          if (cycleSeq !== null && cycleSeq !== STATE.cascadeCycleSeq) return null;
+
+          if (isFailurePayload(res)) {
+            const errMsg = extractErrorMessage(res, '');
+            if (isAuthFailurePayload(res)) {
+              const authErr = new Error(errMsg || 'Access Denied');
+              authErr.isAuthDenied = true;
+              throw authErr;
+            }
+            // Existing Code.gs deployment without getFilterOptions -> transparently use existing getDealerList endpoint
+            STATE.bootstrapMeta.filterOptionsUnsupported = true;
+            const fallbackRows = await fetchDealerCatalogViaDealerList(changedKey, cycleSeq);
+            if (fallbackRows && fallbackRows.length > 0) return { fromDealerList: true };
+            restoreFallbackMoreFiltersFromBootstrap(changedKey ? CASCADE_DOWNSTREAM_MAP[changedKey] : MORE_FILTER_KEYS);
+            return null;
+          }
+
+          STATE.bootstrapMeta.supportsFilterOptions = true;
+          const payload = res.data && typeof res.data === 'object' ? res.data : res;
+          const filtersObj = payload.availableFilters || payload.filterOptions || payload;
+          STATE.filterOptionsCache.set(cacheKey, filtersObj);
+          STATE.filterOptionsLastSyncKey = cacheKey;
+          syncCascadedOptionsFromServer(filtersObj, changedKey);
+          return filtersObj;
+        } catch (err) {
+          if (err?.isAuthDenied) throw err;
+          STATE.bootstrapMeta.filterOptionsUnsupported = true;
+          const fallbackRows = await fetchDealerCatalogViaDealerList(changedKey, cycleSeq);
+          if (fallbackRows && fallbackRows.length > 0) return { fromDealerList: true };
+          restoreFallbackMoreFiltersFromBootstrap(changedKey ? CASCADE_DOWNSTREAM_MAP[changedKey] : MORE_FILTER_KEYS);
+          return null;
+        }
+      }
+
       function populateBootstrapFilters(bootstrap) {
         const fo = bootstrap.filterOptions || {};
         const authF = bootstrap.authorisedFilters || {};
+        const roleKey = bootstrap.user?.roleKey;
         STATE.lockedFilterKeys = new Set();
 
         // 1. Financial Year
@@ -2953,73 +3678,71 @@
         }
         STATE.bootstrapMeta.months = monthOptions;
         populateSelect('filter-month', monthOptions, 'All Months (Apr–Mar)');
+        STATE.filters.month = 'ALL';
 
-        // Helper for the remaining 12 global dimensions (respecting authorisedFilters)
-        const bindDimension = (elementId, stateKey, defaultLabel, optionKeys, authKey) => {
-          const el = document.getElementById(elementId);
+        // Helper for the remaining 10 filter dimensions (4 primary + 6 More Filters)
+        Object.entries(FILTER_UI_CONFIG).forEach(([stateKey, cfg]) => {
+          const el = document.getElementById(cfg.id);
           if (!el) return;
-          let list = pickFilterList(fo, ...optionKeys);
-          const allowed = authKey && Array.isArray(authF[authKey]) ? authF[authKey] : [];
+          const allowed = cfg.authKey && Array.isArray(authF[cfg.authKey]) ? authF[cfg.authKey] : [];
+          const list = getAuthorisedOptionsForKey(stateKey, fo);
 
-          if (allowed.length === 1) {
-            // Single-value server authorisation constraint: scope and lock UI control
-            list = [allowed[0]];
-            populateSelect(elementId, list, null);
-            el.value = allowed[0];
+          // Strict Single-Branch Lock ONLY for BM & Category (and single-value constraints like Regional Zone)
+          const isStrictBranchLock =
+            stateKey === 'branch' && (roleKey === 'branch' || roleKey === 'category') && allowed.length === 1;
+          const isSingleAuthLock =
+            allowed.length === 1 && !(stateKey === 'branch' && roleKey === 'regional');
+
+          if (isStrictBranchLock || isSingleAuthLock) {
+            const lockedVal = allowed[0];
+            populateSelect(cfg.id, [lockedVal], null);
+            el.value = lockedVal;
             el.disabled = true;
-            STATE.filters[stateKey] = allowed[0];
+            STATE.filters[stateKey] = lockedVal;
             STATE.lockedFilterKeys.add(stateKey);
-          } else if (allowed.length > 1) {
-            const allowedSet = new Set(allowed.map((x) => x.toLowerCase()));
-            const narrowed = list.filter((item) => {
-              const norm = normalizeSelectOption(item);
-              return norm && allowedSet.has(norm.value.toLowerCase());
-            });
-            populateSelect(elementId, narrowed.length > 0 ? narrowed : allowed, defaultLabel);
-            el.disabled = false;
-            STATE.filters[stateKey] = 'ALL';
           } else {
-            populateSelect(elementId, list, defaultLabel);
+            populateSelect(cfg.id, list, cfg.defaultLabel);
             el.disabled = false;
+            el.value = 'ALL';
             STATE.filters[stateKey] = 'ALL';
           }
-        };
+        });
 
-        bindDimension('filter-zone', 'zone', 'All Zones', ['zones', 'zone', 'Zone'], 'zone');
-        bindDimension('filter-branch', 'branch', 'All Branches', ['branches', 'branch', 'Branch'], 'branch');
-        bindDimension('filter-region', 'region', 'All Regions', ['branchRegions', 'branch_regions', 'regions', 'region', 'Branch_Region'], 'region');
-        bindDimension('filter-city', 'city', 'All Cities', ['cities', 'city', 'City'], 'city');
-        bindDimension('filter-district', 'district', 'All Districts', ['districts', 'district', 'District'], 'district');
-        bindDimension('filter-dealer', 'dealer', 'All Dealers', ['dealers', 'dealerList', 'dealer', 'Dealer'], null);
-        bindDimension('filter-cat1', 'cat1', 'All Category 1', ['dealerCategory1', 'dealerCategories1', 'cat1', 'category1', 'Dealer Category 1'], 'cat1');
-        bindDimension('filter-cat2', 'cat2', 'All Category 2', ['dealerCategory2', 'dealerCategories2', 'cat2', 'category2', 'Dealer Category 2'], 'cat2');
-        bindDimension('filter-scheme', 'scheme', 'All RA Schemes', ['raSchemeCategories', 'raSchemes', 'schemes', 'scheme', 'RA Scheme Category'], 'scheme');
-        bindDimension('filter-sa', 'sa', 'All SA Categories', ['saCategories', 'sa', 'SA Category'], 'sa');
-        bindDimension('filter-tier', 'tier', 'All Tiers', ['tierCategories', 'tiers', 'tier', 'Tier Category'], 'tier');
-        bindDimension('filter-dsp', 'dsp', 'All DSP Status', ['dspStatuses', 'dsp', 'dsps', 'DSP'], 'dsp');
+        // If client catalog exists and user is locked to a single branch (BM/Category) or Zone, cascade More Filters immediately
+        if ((bootstrap.catalog || []).length > 0) {
+          if (STATE.lockedFilterKeys.has('branch')) {
+            applyCascadingFilters('branch', { preserveInvalid: true });
+          } else if (STATE.lockedFilterKeys.has('zone')) {
+            applyCascadingFilters('zone', { preserveInvalid: true });
+          }
+        }
 
-        // Also sync Dealer Performance secondary filters & Profile Dealer picker from bootstrap
-        const branchList = authF.branch?.length === 1 ? [authF.branch[0]] : pickFilterList(fo, 'branches', 'branch', 'Branch');
-        populateSelect('dp-branch', branchList, authF.branch?.length === 1 ? null : 'All Branches');
+        // Sync Dealer Performance secondary filters & Profile Dealer picker
         const dpBranchEl = document.getElementById('dp-branch');
-        if (authF.branch?.length === 1) {
+        const dpBranchList = getAuthorisedOptionsForKey('branch', fo);
+        const lockDpBranch = (roleKey === 'branch' || roleKey === 'category') && authF.branch?.length === 1;
+        if (lockDpBranch) {
+          populateSelect('dp-branch', [authF.branch[0]], null);
           dpBranchEl.value = authF.branch[0];
           dpBranchEl.disabled = true;
           STATE.dp.branch = authF.branch[0];
         } else {
+          populateSelect('dp-branch', dpBranchList, 'All Branches');
           dpBranchEl.disabled = false;
+          dpBranchEl.value = 'ALL';
+          STATE.dp.branch = 'ALL';
         }
 
-        populateSelect('dp-cat1', pickFilterList(fo, 'dealerCategory1', 'cat1', 'Dealer Category 1'), 'All Category 1');
-        populateSelect('dp-tier', pickFilterList(fo, 'tierCategories', 'tiers', 'tier', 'Tier Category'), 'All Tiers');
-        populateSelect('dp-dsp', pickFilterList(fo, 'dspStatuses', 'dsp', 'DSP'), 'All DSP');
+        populateSelect('dp-cat1', getAuthorisedOptionsForKey('cat1', fo), 'All Category 1');
+        populateSelect('dp-tier', getAuthorisedOptionsForKey('tier', fo), 'All Tiers');
+        populateSelect('dp-dsp', getAuthorisedOptionsForKey('dsp', fo), 'All DSP');
 
-        const dealerList = pickFilterList(fo, 'dealers', 'dealerList', 'dealer', 'Dealer');
+        const dealerList = getAuthorisedOptionsForKey('dealer', fo);
         populateSelect('profile-dealer-select', dealerList, dealerList.length > 0 ? null : 'Select Dealer (Loads in Phase 4/5)');
       }
 
       function applyAuthenticatedUI(bootstrap) {
-        const { user, authorisedFilters, allowedModules } = bootstrap;
+        const { user, allowedModules } = bootstrap;
 
         // Header User Identity Display
         document.getElementById('auth-user-name').textContent = user.name;
@@ -3032,16 +3755,10 @@
         document.getElementById('header-status-icon').textContent = 'cloud_done';
         document.getElementById('header-status-text').textContent = 'API Connected · Live Auth';
 
-        // Scope Banner (Always displays authenticated user's name, role, branch & authorised filters)
-        const scopeSummary = formatAuthorisedFiltersSummary(authorisedFilters);
+        // Scope Banner (updates dynamically as Regional switches All Branches <-> specific branch)
         const banner = document.getElementById('role-banner');
         banner.classList.remove('hidden');
-        document.getElementById('role-banner-text').textContent =
-          `Authenticated: ${user.name} (${user.roleLabel}) · Branch: ${user.branch} · Authorised Filters: ${scopeSummary}`;
-        document.getElementById('role-banner-meta').textContent =
-          STATE.auth.pingLatencyMs !== null
-            ? `Ping ${STATE.auth.pingLatencyMs} ms · Server Auth`
-            : 'Server-Verified Session';
+        updateDynamicScopeSummary();
 
         // Sidebar Footer Range Label
         const rangeText =
@@ -3051,13 +3768,18 @@
             : 'Apr 2021 onwards');
         document.getElementById('sidebar-range-label').textContent = `${rangeText} · Live API`;
 
-        // Role-Based Sidebar Navigation Visibility (UX convenience only; backend enforces security)
+        // Role-Based Sidebar Navigation & Jump Link Visibility
         const allowedSet = new Set(allowedModules);
         document.querySelectorAll('#sidebar-nav .nav-item').forEach((btn) => {
           const route = btn.getAttribute('data-route');
           const permitted = allowedSet.has(route) && (route !== 'user-management' || user.roleKey === 'admin');
           btn.classList.toggle('hidden', !permitted);
         });
+
+        const compareBranchesBtn = document.getElementById('exec-compare-branches-btn');
+        if (compareBranchesBtn) {
+          compareBranchesBtn.classList.toggle('hidden', !allowedSet.has('branch-performance'));
+        }
 
         // Hide divider above Data Quality / User Management if both are hidden
         const navDivider = document.querySelector('#sidebar-nav .nav-divider');
@@ -3069,22 +3791,15 @@
         const dqBadge = document.getElementById('sidebar-dq-count');
         if (dqBadge) dqBadge.textContent = '–';
 
-        // Phase 2 Live Summary on Executive View
-        const phaseSummary = document.getElementById('phase2-live-summary');
-        if (phaseSummary) {
-          phaseSummary.textContent = `Signed in as ${user.name} (${user.roleLabel}, ${user.branch}). Authorised Filters: ${scopeSummary}.`;
-        }
-
         if (!allowedSet.has(STATE.route)) {
           STATE.route = allowedModules[0] || 'executive';
         }
       }
 
       function updateMoreFiltersCount() {
-        const secondaryKeys = ['region', 'city', 'district', 'dealer', 'cat1', 'cat2', 'scheme', 'sa'];
-        const activeCount = secondaryKeys.filter((k) => STATE.filters[k] !== 'ALL').length;
+        const activeCount = MORE_FILTER_KEYS.filter((k) => STATE.filters[k] && STATE.filters[k] !== 'ALL').length;
         const lbl = document.getElementById('more-filters-label');
-        if (lbl) lbl.textContent = activeCount > 0 ? `More Filters (${activeCount} active)` : 'More Filters (8)';
+        if (lbl) lbl.textContent = activeCount > 0 ? `More Filters (${activeCount} active)` : 'More Filters (6)';
       }
 
       /* ==========================================================================
@@ -3099,7 +3814,7 @@
       function toFiniteNumber(value) {
         if (typeof value === 'number') return Number.isFinite(value) ? value : null;
         if (typeof value === 'string') {
-          const cleaned = value.replace(/[₹,\s]/g, '').trim();
+          const cleaned = value.replace(/,|Nos\.?/gi, '').trim();
           if (!cleaned) return null;
           const num = Number(cleaned);
           return Number.isFinite(num) ? num : null;
@@ -3107,57 +3822,35 @@
         return null;
       }
 
-      function detectLakhsFactor(rawData, probeObj) {
-        const unitStr = String(
-          rawData?.unit ||
-            rawData?.salesUnit ||
-            rawData?.currencyUnit ||
-            rawData?.amountUnit ||
-            rawData?.meta?.unit ||
-            rawData?.kpis?.unit ||
-            ''
-        )
-          .trim()
-          .toLowerCase();
-
-        if (unitStr) {
-          if (unitStr.includes('crore') || unitStr === 'cr') return 100;
-          if (unitStr.includes('lakh') || unitStr === 'l' || unitStr === 'lac') return 1;
-          if (unitStr.includes('inr') || unitStr.includes('rupee') || unitStr === 'rs' || unitStr === 'raw') {
-            return 1 / 100000;
-          }
+      function formatQty(val, { decimals = null } = {}) {
+        if (typeof val !== 'number' || !Number.isFinite(val)) return 'N/A';
+        const sign = val < 0 ? '-' : '';
+        const absVal = Math.abs(val);
+        let numStr;
+        if (typeof decimals === 'number') {
+          numStr = absVal.toLocaleString('en-IN', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+          });
+        } else if (Math.abs(absVal - Math.round(absVal)) < 1e-9) {
+          numStr = Math.round(absVal).toLocaleString('en-IN');
+        } else {
+          numStr = absVal.toLocaleString('en-IN', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2,
+          });
         }
-
-        const avgAbs = probeObj.avgSales !== null ? Math.abs(probeObj.avgSales) : 0;
-        const maxDealerOrMonth = Math.max(0, ...probeObj.itemSamples.map((v) => Math.abs(v)));
-        const totalAbs = probeObj.totalSales !== null ? Math.abs(probeObj.totalSales) : 0;
-
-        // Average dealer sales in INR Rupees are >= 10,000; in Lakhs rarely exceed 10,000 L (100 Cr/dealer)
-        if (avgAbs >= 10000 || maxDealerOrMonth >= 50000 || totalAbs >= 500000) {
-          return 1 / 100000;
-        }
-        return 1;
+        return `${sign}${numStr} Nos.`;
       }
 
-      function formatLakhs(lakhsVal, decimals = 2) {
-        if (typeof lakhsVal !== 'number' || !Number.isFinite(lakhsVal)) return 'N/A';
-        const sign = lakhsVal < 0 ? '-' : '';
-        const absStr = Math.abs(lakhsVal).toLocaleString('en-IN', {
-          minimumFractionDigits: decimals,
-          maximumFractionDigits: decimals,
-        });
-        return `${sign}₹ ${absStr} L`;
-      }
-
-      function formatCroresFromLakhs(lakhsVal, decimals = 2) {
-        if (typeof lakhsVal !== 'number' || !Number.isFinite(lakhsVal)) return 'N/A';
-        const crVal = lakhsVal / 100;
-        const sign = crVal < 0 ? '-' : '';
-        const absStr = Math.abs(crVal).toLocaleString('en-IN', {
-          minimumFractionDigits: decimals,
-          maximumFractionDigits: decimals,
-        });
-        return `${sign}₹ ${absStr} Cr`;
+      function formatAxisQty(val) {
+        if (typeof val !== 'number' || !Number.isFinite(val)) return '';
+        const sign = val < 0 ? '-' : '';
+        const absVal = Math.abs(val);
+        const formatted = Number.isInteger(absVal)
+          ? absVal.toLocaleString('en-IN')
+          : absVal.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        return `${sign}${formatted} Nos.`;
       }
 
       function formatSignedPercent(val, decimals = 1) {
@@ -3206,14 +3899,6 @@
           raw.dealerCategory2 = f.cat2;
           raw.cat2 = f.cat2;
         }
-        if (f.scheme && f.scheme !== 'ALL') {
-          raw.raSchemeCategory = f.scheme;
-          raw.scheme = f.scheme;
-        }
-        if (f.sa && f.sa !== 'ALL') {
-          raw.saCategory = f.sa;
-          raw.sa = f.sa;
-        }
         if (f.tier && f.tier !== 'ALL') {
           raw.tierCategory = f.tier;
           raw.tier = f.tier;
@@ -3239,26 +3924,16 @@
 
         const kpiSrc = d.kpis && typeof d.kpis === 'object' ? d.kpis : d.summary && typeof d.summary === 'object' ? d.summary : d;
 
-        // Detect explicit unit-suffixed KPI fields first so exact backend values never get mis-scaled
-        const totalCrExplicit = toFiniteNumber(kpiSrc.totalSalesCr ?? kpiSrc.totalSalesCrores);
-        const totalLakhsExplicit = toFiniteNumber(kpiSrc.totalSalesLakhs ?? kpiSrc.totalRaSalesLakhs);
-        const totalInrExplicit = toFiniteNumber(kpiSrc.totalSalesInr ?? kpiSrc.totalSalesRupees);
-        const rawTotalSales = toFiniteNumber(
-          kpiSrc.totalSales ??
+        // Read exact unit quantities directly from backend without any scaling/division/multiplication
+        const totalSalesQty = toFiniteNumber(
+          kpiSrc.totalSalesQty ??
+            kpiSrc.totalRaSalesQty ??
+            kpiSrc.totalQuantity ??
+            kpiSrc.totalSales ??
             kpiSrc.totalRaSales ??
             kpiSrc.selectedPeriodSales ??
             kpiSrc.periodSales ??
-            kpiSrc.sales ??
-            kpiSrc.revenue
-        );
-
-        const avgLakhsExplicit = toFiniteNumber(kpiSrc.avgSalesLakhs ?? kpiSrc.avgSalesPerActiveDealerLakhs);
-        const avgInrExplicit = toFiniteNumber(kpiSrc.avgSalesInr ?? kpiSrc.avgSalesPerActiveDealerInr);
-        const rawAvgSales = toFiniteNumber(
-          kpiSrc.avgSalesPerActiveDealer ??
-            kpiSrc.averageSalesPerActiveDealer ??
-            kpiSrc.avgPerActiveDealer ??
-            kpiSrc.avgSales
+            kpiSrc.sales
         );
 
         const totalDealersRaw = toFiniteNumber(
@@ -3278,6 +3953,20 @@
             ? Math.max(0, Math.round(inactiveDealersRaw))
             : totalDealers !== null && activeDealers !== null
               ? Math.max(0, totalDealers - activeDealers)
+              : null;
+
+        const backendAvgSales = toFiniteNumber(
+          kpiSrc.avgSalesPerActiveDealer ??
+            kpiSrc.averageSalesPerActiveDealer ??
+            kpiSrc.avgPerActiveDealer ??
+            kpiSrc.avgSalesQty ??
+            kpiSrc.avgSales
+        );
+        const avgSalesPerActiveDealer =
+          backendAvgSales !== null
+            ? backendAvgSales
+            : totalSalesQty !== null && activeDealers !== null && activeDealers > 0
+              ? totalSalesQty / activeDealers
               : null;
 
         const yoyGrowth = toFiniteNumber(
@@ -3327,57 +4016,16 @@
           (Array.isArray(d.bottom) && d.bottom) ||
           [];
 
-        const itemSamples = [];
-        rawMonthly.slice(0, 6).forEach((m) => {
-          const val = toFiniteNumber(m?.currentSales ?? m?.sales ?? m?.current ?? m?.value);
-          if (val !== null) itemSamples.push(val);
-        });
-        rawTop.slice(0, 5).forEach((row) => {
-          const val = toFiniteNumber(row?.selectedPeriodSales ?? row?.periodSales ?? row?.sales ?? row?.totalSales);
-          if (val !== null) itemSamples.push(val);
-        });
-
-        const factor = detectLakhsFactor(d, {
-          totalSales: rawTotalSales,
-          avgSales: rawAvgSales,
-          itemSamples,
-        });
-
-        const toLakhs = (val) => {
-          const n = toFiniteNumber(val);
-          return n === null ? null : n * factor;
-        };
-
-        const totalSalesLakhs =
-          totalLakhsExplicit !== null
-            ? totalLakhsExplicit
-            : totalCrExplicit !== null
-              ? totalCrExplicit * 100
-              : totalInrExplicit !== null
-                ? totalInrExplicit / 100000
-                : rawTotalSales !== null
-                  ? rawTotalSales * factor
-                  : null;
-
-        const avgSalesLakhs =
-          avgLakhsExplicit !== null
-            ? avgLakhsExplicit
-            : avgInrExplicit !== null
-              ? avgInrExplicit / 100000
-              : rawAvgSales !== null
-                ? rawAvgSales * factor
-                : null;
-
         const monthlyTrend = rawMonthly.map((item, idx) => {
           const label = String(item?.monthLabel ?? item?.month ?? item?.label ?? item?.period ?? FY_MONTH_ORDER[idx % 12] ?? '').trim();
-          const currentSales = toLakhs(item?.currentSales ?? item?.sales ?? item?.current ?? item?.value ?? item?.amount);
-          const priorSales = toLakhs(item?.priorSales ?? item?.prevSales ?? item?.prior ?? item?.previous ?? item?.priorYearSales);
+          const currentSales = toFiniteNumber(item?.currentSales ?? item?.currentQty ?? item?.sales ?? item?.current ?? item?.value ?? item?.quantity);
+          const priorSales = toFiniteNumber(item?.priorSales ?? item?.priorQty ?? item?.prevSales ?? item?.prior ?? item?.previous ?? item?.priorYearSales);
           return { label: label || `M${idx + 1}`, currentSales, priorSales };
         });
 
         const fyComparison = rawFy.map((item) => {
           const label = String(item?.fyLabel ?? item?.fy ?? item?.label ?? item?.financialYear ?? item?.name ?? '').trim();
-          const totalSales = toLakhs(item?.totalSales ?? item?.sales ?? item?.value ?? item?.amount) ?? 0;
+          const totalSales = toFiniteNumber(item?.totalSales ?? item?.totalQty ?? item?.sales ?? item?.value ?? item?.quantity) ?? 0;
           const isYtd = Boolean(item?.isYtd ?? item?.ytd ?? /ytd/i.test(label));
           return { label: label || 'FY', totalSales, isYtd };
         });
@@ -3385,14 +4033,14 @@
         const normalizeContrib = (items) => {
           const mapped = items.map((item) => {
             const name = String(item?.name ?? item?.branch ?? item?.category ?? item?.label ?? 'Unspecified').trim();
-            const sales = toLakhs(item?.sales ?? item?.totalSales ?? item?.value ?? item?.amount) ?? 0;
+            const sales = toFiniteNumber(item?.sales ?? item?.qty ?? item?.quantity ?? item?.totalSales ?? item?.value) ?? 0;
             const explicitShare = toFiniteNumber(item?.sharePct ?? item?.share ?? item?.percentage ?? item?.pct);
             const dealerCount = toFiniteNumber(item?.dealerCount ?? item?.dealers ?? item?.count);
             return { name, sales, sharePct: explicitShare, dealerCount };
           });
           const denom =
-            totalSalesLakhs !== null && Math.abs(totalSalesLakhs) > 0
-              ? totalSalesLakhs
+            totalSalesQty !== null && Math.abs(totalSalesQty) > 0
+              ? totalSalesQty
               : mapped.reduce((acc, x) => acc + Math.max(0, x.sales), 0);
           return mapped.map((item) => ({
             ...item,
@@ -3403,25 +4051,27 @@
         const branchContribution = normalizeContrib(rawBranches);
         const categoryContribution = normalizeContrib(rawCategories);
 
-        const branchSumLakhs = branchContribution.reduce((sum, x) => sum + x.sales, 0);
-        const categorySumLakhs = categoryContribution.reduce((sum, x) => sum + x.sales, 0);
+        const branchSumQty = branchContribution.reduce((sum, x) => sum + x.sales, 0);
+        const categorySumQty = categoryContribution.reduce((sum, x) => sum + x.sales, 0);
 
         const normalizeDealerRow = (row) => ({
           code: String(row?.dealerCode ?? row?.code ?? row?.id ?? '').trim(),
           name: String(row?.dealerName ?? row?.name ?? row?.dealer ?? 'Unknown Dealer').trim(),
           branch: String(row?.branch ?? row?.Branch ?? '—').trim(),
           tier: String(row?.tier ?? row?.tierCategory ?? row?.Tier ?? '—').trim(),
-          sales: toLakhs(row?.selectedPeriodSales ?? row?.periodSales ?? row?.sales ?? row?.totalSales ?? row?.value) ?? 0,
+          sales: toFiniteNumber(row?.selectedPeriodSales ?? row?.periodSales ?? row?.sales ?? row?.qty ?? row?.quantity ?? row?.totalSales ?? row?.value) ?? 0,
           yoyGrowth: toFiniteNumber(row?.yoyGrowth ?? row?.yoy ?? row?.yoyPct ?? row?.growthPct),
         });
 
+        const availableFilters = d.availableFilters || d.cascadingFilters || d.filterOptions || null;
+
         return {
           kpis: {
-            totalSalesLakhs,
+            totalSalesQty,
             totalDealers,
             activeDealers,
             inactiveDealers,
-            avgSalesLakhs,
+            avgSalesPerActiveDealer,
             yoyGrowth,
           },
           monthlyTrend,
@@ -3429,13 +4079,14 @@
           branchContribution,
           categoryContribution,
           reconciliation: {
-            branchSumLakhs,
-            categorySumLakhs,
-            branchDiffLakhs: totalSalesLakhs !== null ? branchSumLakhs - totalSalesLakhs : null,
-            categoryDiffLakhs: totalSalesLakhs !== null ? categorySumLakhs - totalSalesLakhs : null,
+            branchSumQty,
+            categorySumQty,
+            branchDiffQty: totalSalesQty !== null ? branchSumQty - totalSalesQty : null,
+            categoryDiffQty: totalSalesQty !== null ? categorySumQty - totalSalesQty : null,
           },
           topDealers: rawTop.map(normalizeDealerRow),
           bottomDealers: rawBottom.map(normalizeDealerRow),
+          availableFilters,
           meta: {
             periodLabel: String(d.periodLabel || d.selectedPeriodLabel || '').trim(),
             lastUpdated: String(d.lastUpdated || d.generatedAt || STATE.bootstrapMeta.lastUpdated || '').trim(),
@@ -3453,9 +4104,9 @@
 
         const palette = ['#003b73', '#0097e0', '#006496', '#137333', '#52658c', '#9a5b00'];
         const labels = items.map((x) => x.name);
-        const valuesCr = items.map((x) => Number((x.sales / 100).toFixed(3)));
+        const valuesQty = items.map((x) => x.sales);
         const colors = items.map((x, idx) => (x.sales < 0 ? '#ba1a1a' : palette[idx % palette.length]));
-        const hasNeg = valuesCr.some((v) => v < 0);
+        const hasNeg = valuesQty.some((v) => v < 0);
 
         renderChart(canvasId, {
           type: 'bar',
@@ -3463,8 +4114,8 @@
             labels,
             datasets: [
               {
-                label: 'Sales (₹ Cr)',
-                data: valuesCr,
+                label: 'Sales Quantity (Nos.)',
+                data: valuesQty,
                 backgroundColor: colors,
                 borderRadius: 4,
                 barPercentage: 0.65,
@@ -3481,7 +4132,7 @@
                 callbacks: {
                   label: (ctx) => {
                     const item = items[ctx.dataIndex];
-                    return `${formatCroresFromLakhs(item.sales)} (${item.sharePct.toFixed(1)}%)`;
+                    return `${formatQty(item.sales)} (${item.sharePct.toFixed(1)}%)`;
                   },
                 },
               },
@@ -3493,7 +4144,7 @@
                 ticks: {
                   font: BASE_FONT,
                   color: '#434750',
-                  callback: (val) => `${val < 0 ? '-' : ''}₹${Math.abs(val)} Cr`,
+                  callback: (val) => formatAxisQty(val),
                 },
               },
               y: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750' } },
@@ -3502,7 +4153,7 @@
         });
       }
 
-      function renderContributionList(containerId, items, emptyMessage) {
+      function renderContributionList(containerId, items) {
         const container = document.getElementById(containerId);
         if (!container) return;
         if (!Array.isArray(items) || items.length === 0) {
@@ -3525,7 +4176,7 @@
                 <div class="progress-row-head">
                   <span style="font-weight: 600; color: var(--light-on-surface)">${escapeHtml(item.name)}${escapeHtml(countSuffix)}</span>
                   <span class="tabular-nums ${salesClass}" style="font-weight: 600; color: ${item.sales < 0 ? 'var(--light-error)' : 'var(--light-primary)'}">
-                    ${escapeHtml(formatCroresFromLakhs(item.sales))} · ${item.sharePct.toFixed(1)}%
+                    ${escapeHtml(formatQty(item.sales))} · ${item.sharePct.toFixed(1)}%
                   </span>
                 </div>
                 <div class="progress-track">
@@ -3562,11 +4213,11 @@
 
         setChartEmptyOverlay('exec-ranking-empty', '');
 
-        // Render Chart.js horizontal bar for Top 10 / Bottom 10 Dealers (preserving negative values cleanly)
+        // Render Chart.js horizontal bar for Top 10 / Bottom 10 Dealers (exact unit quantities, preserving negative values)
         const rankLabels = rows.map((r) => `${r.code ? r.code + ' · ' : ''}${r.name.length > 26 ? r.name.slice(0, 24) + '…' : r.name}`);
-        const rankSalesLakhs = rows.map((r) => Number(r.sales.toFixed(2)));
+        const rankSalesQty = rows.map((r) => r.sales);
         const rankColors = rows.map((r) => (r.sales < 0 ? '#ba1a1a' : isBottom ? '#9a5b00' : '#003b73'));
-        const hasNegRank = rankSalesLakhs.some((v) => v < 0);
+        const hasNegRank = rankSalesQty.some((v) => v < 0);
 
         renderChart('exec-ranking-chart', {
           type: 'bar',
@@ -3574,8 +4225,8 @@
             labels: rankLabels,
             datasets: [
               {
-                label: isBottom ? 'Bottom 10 Dealers (₹ L)' : 'Top 10 Dealers (₹ L)',
-                data: rankSalesLakhs,
+                label: isBottom ? 'Bottom 10 Dealers (Nos.)' : 'Top 10 Dealers (Nos.)',
+                data: rankSalesQty,
                 backgroundColor: rankColors,
                 borderRadius: 4,
                 barPercentage: 0.68,
@@ -3592,7 +4243,7 @@
                 callbacks: {
                   label: (ctx) => {
                     const row = rows[ctx.dataIndex];
-                    return `${formatLakhs(row.sales)} (${row.branch} · YoY: ${formatSignedPercent(row.yoyGrowth)})`;
+                    return `${formatQty(row.sales)} (${row.branch} · YoY: ${formatSignedPercent(row.yoyGrowth)})`;
                   },
                 },
               },
@@ -3604,7 +4255,7 @@
                 ticks: {
                   font: BASE_FONT,
                   color: '#434750',
-                  callback: (val) => `${val < 0 ? '-' : ''}₹${Math.abs(val)} L`,
+                  callback: (val) => formatAxisQty(val),
                 },
               },
               y: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750' } },
@@ -3636,7 +4287,7 @@
                 <td>${escapeHtml(row.branch)}</td>
                 <td><span class="badge badge-neutral">${escapeHtml(row.tier)}</span></td>
                 <td class="text-right tabular-nums" style="font-weight: 600; color: ${negSales ? 'var(--light-error)' : 'var(--light-primary)'}">
-                  ${escapeHtml(formatLakhs(row.sales))}
+                  ${escapeHtml(formatQty(row.sales))}
                 </td>
                 <td class="text-right">
                   <span class="badge ${yoyBadgeClass} tabular-nums">${escapeHtml(yoyText)}</span>
@@ -3691,33 +4342,27 @@
         const fyLabel = fyEl?.options[fyEl.selectedIndex]?.textContent || 'Selected Period';
         const { kpis, monthlyTrend, fyComparison, branchContribution, categoryContribution, reconciliation } = data;
 
-        // Status Bar
+        // Status Bar & Dynamic Role Scope
         const badge = document.getElementById('exec-status-badge');
         if (badge) {
           badge.className = 'badge badge-success';
           badge.textContent = 'Live Data';
         }
+        updateDynamicScopeSummary();
         const summaryEl = document.getElementById('phase2-live-summary');
-        if (summaryEl) {
-          const scopeSummary = formatAuthorisedFiltersSummary(STATE.auth.authorisedFilters);
-          summaryEl.textContent = `Signed in as ${STATE.auth.name} (${STATE.auth.roleLabel}) · Scope: ${scopeSummary}${data.meta.lastUpdated ? ` · Updated: ${data.meta.lastUpdated}` : ''}`;
+        if (summaryEl && data.meta.lastUpdated) {
+          summaryEl.textContent += ` · Updated: ${data.meta.lastUpdated}`;
         }
 
-        // KPI 1: Total RA Sales
+        // KPI 1: Total RA Sales (Nos.)
         const totalSalesEl = document.getElementById('kpi-total-sales');
-        totalSalesEl.textContent = formatCroresFromLakhs(kpis.totalSalesLakhs);
-        totalSalesEl.className = `kpi-value tabular-nums${kpis.totalSalesLakhs !== null && kpis.totalSalesLakhs < 0 ? ' is-error' : ''}`;
-        const lakhsSub =
-          kpis.totalSalesLakhs !== null && Math.abs(kpis.totalSalesLakhs) < 100
-            ? ` (${formatLakhs(kpis.totalSalesLakhs)})`
-            : '';
-        document.getElementById('kpi-period-caption').textContent = `${data.meta.periodLabel || fyLabel}${lakhsSub}`;
+        totalSalesEl.textContent = formatQty(kpis.totalSalesQty);
+        totalSalesEl.className = `kpi-value tabular-nums${kpis.totalSalesQty !== null && kpis.totalSalesQty < 0 ? ' is-error' : ''}`;
+        document.getElementById('kpi-period-caption').textContent = `${data.meta.periodLabel || fyLabel}`;
 
         // KPI 2: Total Dealers
         document.getElementById('kpi-dealer-count').textContent =
           kpis.totalDealers !== null ? kpis.totalDealers.toLocaleString('en-IN') : 'N/A';
-        document.getElementById('kpi-network-caption').textContent =
-          STATE.auth.branch ? `Scope: ${STATE.auth.branch}` : 'Scoped Dealer Master';
 
         // KPI 3: Active Dealers (> 0)
         document.getElementById('kpi-active-dealers').textContent =
@@ -3725,28 +4370,28 @@
         const activeRateEl = document.getElementById('kpi-active-rate');
         if (kpis.totalDealers !== null && kpis.totalDealers > 0 && kpis.activeDealers !== null) {
           const participationPct = (kpis.activeDealers / kpis.totalDealers) * 100;
-          activeRateEl.textContent = `${participationPct.toFixed(1)}% Active Rate`;
+          activeRateEl.textContent = `${participationPct.toFixed(1)}% Active Rate (> 0 Nos.)`;
           activeRateEl.className = 'kpi-meta is-success tabular-nums';
         } else {
           activeRateEl.textContent = 'N/A';
           activeRateEl.className = 'kpi-meta tabular-nums';
         }
 
-        // KPI 4: Inactive Dealers
+        // KPI 4: Inactive Dealers (Zero or Negative <= 0)
         document.getElementById('kpi-inactive-dealers').textContent =
           kpis.inactiveDealers !== null ? kpis.inactiveDealers.toLocaleString('en-IN') : 'N/A';
         const inactiveRateEl = document.getElementById('kpi-inactive-rate');
         if (kpis.totalDealers !== null && kpis.totalDealers > 0 && kpis.inactiveDealers !== null) {
           const inactivePct = (kpis.inactiveDealers / kpis.totalDealers) * 100;
-          inactiveRateEl.textContent = `${inactivePct.toFixed(1)}% Zero / Negative Sales`;
+          inactiveRateEl.textContent = `${inactivePct.toFixed(1)}% Zero or Negative (<= 0 Nos.)`;
         } else {
-          inactiveRateEl.textContent = 'Zero / Negative Sales';
+          inactiveRateEl.textContent = 'Zero or Negative Qty (<= 0)';
         }
 
-        // KPI 5: Avg Sales / Active Dealer
+        // KPI 5: Avg Sales / Active Dealer (Nos.)
         const avgEl = document.getElementById('kpi-avg-sales');
-        avgEl.textContent = formatLakhs(kpis.avgSalesLakhs);
-        avgEl.className = `kpi-value tabular-nums${kpis.avgSalesLakhs !== null && kpis.avgSalesLakhs < 0 ? ' is-error' : ''}`;
+        avgEl.textContent = formatQty(kpis.avgSalesPerActiveDealer);
+        avgEl.className = `kpi-value tabular-nums${kpis.avgSalesPerActiveDealer !== null && kpis.avgSalesPerActiveDealer < 0 ? ' is-error' : ''}`;
 
         // KPI 6: Year-on-Year Growth (never compute target achievement)
         const yoyEl = document.getElementById('kpi-yoy-value');
@@ -3765,19 +4410,19 @@
           yoyBadge.className = 'badge badge-success tabular-nums';
         }
 
-        // Chart 1: Monthly RA Sales Trend (₹ Cr, preserving negative values below 0)
+        // Chart 1: Monthly RA Sales Trend (Nos., preserving negative quantities below 0)
         const monthLabels = monthlyTrend.map((m) => m.label);
-        const curSeriesCr = monthlyTrend.map((m) => (m.currentSales !== null ? Number((m.currentSales / 100).toFixed(3)) : null));
+        const curSeriesQty = monthlyTrend.map((m) => m.currentSales);
         const hasPriorSeries = monthlyTrend.some((m) => m.priorSales !== null);
-        const priorSeriesCr = monthlyTrend.map((m) => (m.priorSales !== null ? Number((m.priorSales / 100).toFixed(3)) : null));
-        const allMonthlyNumeric = [...curSeriesCr, ...(hasPriorSeries ? priorSeriesCr : [])].filter(
+        const priorSeriesQty = monthlyTrend.map((m) => m.priorSales);
+        const allMonthlyNumeric = [...curSeriesQty, ...(hasPriorSeries ? priorSeriesQty : [])].filter(
           (v) => typeof v === 'number' && Number.isFinite(v)
         );
         const hasNegativeMonthly = allMonthlyNumeric.some((v) => v < 0);
 
         document.getElementById('exec-trend-subtitle').textContent =
           monthlyTrend.length > 0
-            ? `Monthly sales trajectory (₹ Cr) across ${data.meta.periodLabel || fyLabel}${hasPriorSeries ? ' vs. comparable prior FY' : ''}`
+            ? `Monthly Room AC sales quantity (Nos.) across ${data.meta.periodLabel || fyLabel}${hasPriorSeries ? ' vs. comparable prior FY' : ''}`
             : 'No monthly sales trend records returned for the selected filters.';
 
         setChartEmptyOverlay(
@@ -3790,7 +4435,7 @@
             ? [
                 {
                   label: 'Current Period',
-                  data: curSeriesCr,
+                  data: curSeriesQty,
                   borderColor: '#003b73',
                   backgroundColor: 'rgba(0, 59, 115, 0.08)',
                   borderWidth: 2.5,
@@ -3803,7 +4448,7 @@
                   ? [
                       {
                         label: 'Comparable Prior FY',
-                        data: priorSeriesCr,
+                        data: priorSeriesQty,
                         borderColor: '#0097e0',
                         backgroundColor: 'transparent',
                         borderWidth: 2,
@@ -3835,7 +4480,7 @@
                   label: (ctx) => {
                     const v = ctx.parsed.y;
                     if (v === null || Number.isNaN(v)) return `${ctx.dataset.label}: N/A`;
-                    return `${ctx.dataset.label}: ${formatCroresFromLakhs(v * 100)}`;
+                    return `${ctx.dataset.label}: ${formatQty(v)}`;
                   },
                 },
               },
@@ -3848,24 +4493,24 @@
                 ticks: {
                   font: BASE_FONT,
                   color: '#434750',
-                  callback: (val) => `${val < 0 ? '-' : ''}₹${Math.abs(val)} Cr`,
+                  callback: (val) => formatAxisQty(val),
                 },
               },
             },
           },
         });
 
-        // Chart 2: Financial Year Comparison (₹ Cr)
+        // Chart 2: Financial Year Comparison (Nos.)
         setChartEmptyOverlay(
           'exec-fy-empty',
           fyComparison.length === 0 ? 'No financial year comparison data returned by the API.' : ''
         );
         const fyLabels = fyComparison.map((x) => x.label);
-        const fyValuesCr = fyComparison.map((x) => Number((x.totalSales / 100).toFixed(3)));
+        const fyValuesQty = fyComparison.map((x) => x.totalSales);
         const fyColors = fyComparison.map((x) =>
           x.totalSales < 0 ? '#ba1a1a' : x.isYtd ? '#0097e0' : '#003b73'
         );
-        const hasNegFy = fyValuesCr.some((v) => v < 0);
+        const hasNegFy = fyValuesQty.some((v) => v < 0);
 
         renderChart('exec-fy-chart', {
           type: 'bar',
@@ -3875,8 +4520,8 @@
               fyComparison.length > 0
                 ? [
                     {
-                      label: 'FY Sales (₹ Cr)',
-                      data: fyValuesCr,
+                      label: 'FY Sales Quantity (Nos.)',
+                      data: fyValuesQty,
                       backgroundColor: fyColors,
                       borderRadius: 4,
                       barPercentage: 0.65,
@@ -3892,7 +4537,7 @@
               legend: { display: false },
               tooltip: {
                 callbacks: {
-                  label: (ctx) => formatCroresFromLakhs(ctx.parsed.x * 100),
+                  label: (ctx) => formatQty(ctx.parsed.x),
                 },
               },
             },
@@ -3903,7 +4548,7 @@
                 ticks: {
                   font: BASE_FONT,
                   color: '#434750',
-                  callback: (val) => `${val < 0 ? '-' : ''}₹${Math.abs(val)} Cr`,
+                  callback: (val) => formatAxisQty(val),
                 },
               },
               y: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750' } },
@@ -3920,19 +4565,18 @@
         );
         renderContributionList(
           'exec-branch-contrib',
-          branchContribution,
-          'No branch sales contribution data matches the active filters.'
+          branchContribution
         );
         const branchReconcileEl = document.getElementById('exec-branch-reconcile');
         if (branchReconcileEl) {
-          if (branchContribution.length > 0 && kpis.totalSalesLakhs !== null) {
+          if (branchContribution.length > 0 && kpis.totalSalesQty !== null) {
             const diffStr =
-              Math.abs(reconciliation.branchDiffLakhs || 0) < 0.05
+              Math.abs(reconciliation.branchDiffQty || 0) < 0.5
                 ? 'Reconciled with Total RA Sales'
-                : `Variance vs Total: ${formatCroresFromLakhs(reconciliation.branchDiffLakhs)}`;
-            branchReconcileEl.textContent = `Sum: ${formatCroresFromLakhs(reconciliation.branchSumLakhs)} · ${diffStr}`;
+                : `Variance vs Total: ${formatQty(reconciliation.branchDiffQty)}`;
+            branchReconcileEl.textContent = `Sum: ${formatQty(reconciliation.branchSumQty)} · ${diffStr}`;
           } else {
-            branchReconcileEl.textContent = 'Branch-wise share of Room AC revenue';
+            branchReconcileEl.textContent = 'Branch-wise share of Room AC sales quantity (Nos.)';
           }
         }
 
@@ -3945,19 +4589,18 @@
         );
         renderContributionList(
           'exec-category-contrib',
-          categoryContribution,
-          'No dealer category contribution data matches the active filters.'
+          categoryContribution
         );
         const catReconcileEl = document.getElementById('exec-category-reconcile');
         if (catReconcileEl) {
-          if (categoryContribution.length > 0 && kpis.totalSalesLakhs !== null) {
+          if (categoryContribution.length > 0 && kpis.totalSalesQty !== null) {
             const diffStr =
-              Math.abs(reconciliation.categoryDiffLakhs || 0) < 0.05
+              Math.abs(reconciliation.categoryDiffQty || 0) < 0.5
                 ? 'Reconciled with Total RA Sales'
-                : `Variance vs Total: ${formatCroresFromLakhs(reconciliation.categoryDiffLakhs)}`;
-            catReconcileEl.textContent = `Sum: ${formatCroresFromLakhs(reconciliation.categorySumLakhs)} · ${diffStr}`;
+                : `Variance vs Total: ${formatQty(reconciliation.categoryDiffQty)}`;
+            catReconcileEl.textContent = `Sum: ${formatQty(reconciliation.categorySumQty)} · ${diffStr}`;
           } else {
-            catReconcileEl.textContent = 'Sales split across Dealer Category 1';
+            catReconcileEl.textContent = 'Quantity split across Dealer Category 1 (Nos.)';
           }
         }
 
@@ -3965,16 +4608,21 @@
         renderExecutiveRankingTable(data);
       }
 
-      async function loadExecutiveDashboard({ forceRefresh = false } = {}) {
+      async function loadExecutiveDashboard({ forceRefresh = false, triggerKey = null } = {}) {
         if (!STATE.auth.authenticated) return;
 
         const params = buildGlobalFilterParams();
-        const cacheKey = JSON.stringify(params);
+        const cacheKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(params)}`;
         STATE.dashboardFilterKey = cacheKey;
+
+        const currentFilterSyncKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(buildFilterOptionsRequestParams())}`;
 
         if (!forceRefresh && STATE.dashboardCache.has(cacheKey)) {
           const cached = STATE.dashboardCache.get(cacheKey);
           STATE.dashboardData = cached;
+          if (cached.availableFilters && STATE.filterOptionsLastSyncKey !== currentFilterSyncKey) {
+            syncCascadedOptionsFromServer(cached.availableFilters, triggerKey);
+          }
           setExecutiveErrorState('');
           setExecutiveLoadingState(false);
           paintExecutiveDashboard(cached);
@@ -3996,6 +4644,9 @@
           const normalized = normalizeDashboardResponse(res);
           STATE.dashboardCache.set(cacheKey, normalized);
           STATE.dashboardData = normalized;
+          if (normalized.availableFilters && STATE.filterOptionsLastSyncKey !== currentFilterSyncKey) {
+            syncCascadedOptionsFromServer(normalized.availableFilters, triggerKey);
+          }
           setExecutiveLoadingState(false);
           paintExecutiveDashboard(normalized);
         } catch (err) {
@@ -4019,13 +4670,13 @@
         }
       }
 
-      function renderExecutiveDashboard() {
-        const currentKey = JSON.stringify(buildGlobalFilterParams());
+      function renderExecutiveDashboard(triggerKey = null) {
+        const currentKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(buildGlobalFilterParams())}`;
         if (STATE.dashboardData && STATE.dashboardFilterKey === currentKey && !STATE.dashboardError) {
           paintExecutiveDashboard(STATE.dashboardData);
-          return;
+          return Promise.resolve();
         }
-        loadExecutiveDashboard();
+        return loadExecutiveDashboard({ triggerKey });
       }
 
       function renderDealerPerformance() {
@@ -4065,7 +4716,7 @@
             <div class="card-header">
               <div>
                 <h2 class="card-title">Category Analytics Pending Phase 6</h2>
-                <p class="card-subtitle">Dealer Category 1 &amp; 2, RA Scheme, SA Category, Tier &amp; DSP breakdowns will load via <code>?action=getCategoryAnalysis</code>.</p>
+                <p class="card-subtitle">Dealer Category 1 &amp; 2, Tier &amp; DSP breakdowns will load via <code>?action=getCategoryAnalysis</code>.</p>
               </div>
               <span class="badge badge-info">Phase 6</span>
             </div>
@@ -4130,7 +4781,7 @@
         setPendingMessageTable(
           'prof-history-tbody',
           7,
-          'Dealer 68-month billing history loads in Phase 5 via ?action=getDealerProfile.'
+          'Dealer 68-month sales quantity history (Nos.) loads in Phase 5 via ?action=getDealerProfile.'
         );
       }
 
@@ -4233,8 +4884,8 @@
         }
       }
 
-      function renderActiveRoute() {
-        if (!STATE.auth.authenticated) return;
+      function renderActiveRoute(triggerKey = null) {
+        if (!STATE.auth.authenticated) return Promise.resolve();
 
         const allowedSet = new Set(STATE.auth.allowedModules);
         if (!allowedSet.has(STATE.route) || (STATE.route === 'user-management' && STATE.auth.roleKey !== 'admin')) {
@@ -4265,8 +4916,8 @@
         });
 
         // Render active module
-        if (STATE.route === 'executive') renderExecutiveDashboard();
-        else if (STATE.route === 'dealer-performance') renderDealerPerformance();
+        if (STATE.route === 'executive') return renderExecutiveDashboard(triggerKey);
+        if (STATE.route === 'dealer-performance') renderDealerPerformance();
         else if (STATE.route === 'branch-performance') renderBranchPerformance();
         else if (STATE.route === 'category-analysis') renderCategoryAnalysis();
         else if (STATE.route === 'monthly-sales') renderMonthlySalesModule();
@@ -4274,6 +4925,7 @@
         else if (STATE.route === 'dealer-profile') renderDealerProfile();
         else if (STATE.route === 'data-quality') renderDataQuality();
         else if (STATE.route === 'user-management') renderUserManagement();
+        return Promise.resolve();
       }
 
       function navigateTo(route, dealerCode = null) {
@@ -4296,6 +4948,8 @@
         STATE.auth.accessDenied = false;
         STATE.auth.pingOk = false;
         STATE.dashboardCache.clear();
+        STATE.filterOptionsCache.clear();
+        STATE.dealerCatalogCache.clear();
         STATE.dashboardData = null;
         STATE.dashboardFilterKey = '';
         STATE.dashboardError = '';
@@ -4350,6 +5004,10 @@
             defaultFinancialYear: bootstrap.defaultFinancialYear || '',
             months: bootstrap.monthsRaw,
             filterOptions: bootstrap.filterOptions,
+            catalog: bootstrap.catalog || [],
+            zoneBranchMap: bootstrap.zoneBranchMap || null,
+            supportsFilterOptions: Boolean(bootstrap.supportsFilterOptions),
+            filterOptionsUnsupported: false,
             dateRangeLabel: bootstrap.dateRangeLabel,
             lastUpdated: bootstrap.lastUpdated,
           };
@@ -4358,7 +5016,24 @@
           populateBootstrapFilters(bootstrap);
           applyAuthenticatedUI(bootstrap);
           updateMoreFiltersCount();
-          renderActiveRoute();
+
+          // Ensure initial More Filters match role scope via backend getFilterOptions when catalog is server-side
+          const cycleSeq = ++STATE.cascadeCycleSeq;
+          if ((STATE.bootstrapMeta.catalog || []).length === 0) {
+            setFilterRefreshLoadingState(true, 'Syncing authorised filters & dashboard…');
+            try {
+              const initTrigger = STATE.lockedFilterKeys.has('branch') ? 'branch' : 'zone';
+              await fetchServerCascadedFilterOptions(initTrigger, cycleSeq);
+            } catch (authErr) {
+              if (authErr?.isAuthDenied) throw authErr;
+            }
+          }
+          if (cycleSeq === STATE.cascadeCycleSeq) {
+            await renderActiveRoute();
+          }
+          if (cycleSeq === STATE.cascadeCycleSeq) {
+            setFilterRefreshLoadingState(false);
+          }
         } catch (err) {
           STATE.auth.authenticated = false;
           const message = err?.message || 'Unknown connection error.';
@@ -4413,7 +5088,7 @@
           btn.addEventListener('click', () => navigateTo(btn.getAttribute('data-jump-route')));
         });
 
-        // 14 Global Filters
+        // 12 Global Filters (6 Primary + 6 Cascading More Filters)
         const filterBindings = [
           ['filter-fy', 'fy'],
           ['filter-month', 'month'],
@@ -4427,15 +5102,67 @@
           ['filter-dealer', 'dealer'],
           ['filter-cat1', 'cat1'],
           ['filter-cat2', 'cat2'],
-          ['filter-scheme', 'scheme'],
-          ['filter-sa', 'sa'],
         ];
         filterBindings.forEach(([id, key]) => {
-          document.getElementById(id).addEventListener('change', (e) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('change', (e) => {
             if (STATE.lockedFilterKeys.has(key)) return;
+
+            // 1. Update selected filter state
             STATE.filters[key] = e.target.value;
+
+            // 2. Clear invalid selections in dependent filters immediately
+            if (CASCADE_DOWNSTREAM_MAP[key]) {
+              applyCascadingFilters(key);
+            } else {
+              updateDynamicScopeSummary();
+            }
             updateMoreFiltersCount();
-            renderActiveRoute();
+
+            // 7. Display loading indicator & cancel superseded in-flight cycles
+            const cycleSeq = ++STATE.cascadeCycleSeq;
+            const labelBranch = STATE.filters.branch && STATE.filters.branch !== 'ALL' ? STATE.filters.branch : 'selected scope';
+            setFilterRefreshLoadingState(
+              true,
+              CASCADE_DOWNSTREAM_MAP[key] ? `Refreshing ${labelBranch} filters & dashboard…` : 'Refreshing dashboard data…'
+            );
+            setExecutiveLoadingState(true);
+
+            if (STATE.filterRefreshTimer !== null) {
+              clearTimeout(STATE.filterRefreshTimer);
+            }
+            STATE.filterRefreshTimer = setTimeout(async () => {
+              STATE.filterRefreshTimer = null;
+              if (cycleSeq !== STATE.cascadeCycleSeq) return;
+
+              try {
+                // 3 & 4. Request fresh filter options from backend & rebuild all downstream dropdowns FIRST
+                if (CASCADE_DOWNSTREAM_MAP[key]) {
+                  await fetchServerCascadedFilterOptions(key, cycleSeq);
+                }
+                if (cycleSeq !== STATE.cascadeCycleSeq) return;
+
+                // 5 & 6. Refresh Executive Dashboard KPIs and charts with clean, valid filter state
+                await renderActiveRoute(key);
+              } catch (err) {
+                if (err?.isAuthDenied) {
+                  STATE.auth.authenticated = false;
+                  STATE.auth.accessDenied = true;
+                  showBootState(
+                    'access-denied',
+                    'Access Denied',
+                    err.message,
+                    'Your session is no longer authorised for the requested scope.'
+                  );
+                }
+              } finally {
+                if (cycleSeq === STATE.cascadeCycleSeq) {
+                  setFilterRefreshLoadingState(false);
+                  if (STATE.route !== 'executive') setExecutiveLoadingState(false);
+                }
+              }
+            }, 70);
           });
         });
 
@@ -4443,16 +5170,69 @@
         document.getElementById('toggle-more-filters-btn').addEventListener('click', () => {
           document.getElementById('more-filters-panel').classList.toggle('hidden');
         });
-        document.getElementById('reset-filters-btn').addEventListener('click', () => {
-          filterBindings.forEach(([id, key]) => {
+        document.getElementById('reset-filters-btn').addEventListener('click', async () => {
+          if (STATE.filterRefreshTimer !== null) {
+            clearTimeout(STATE.filterRefreshTimer);
+            STATE.filterRefreshTimer = null;
+          }
+          const fyEl = document.getElementById('filter-fy');
+          if (fyEl && fyEl.options.length > 0) {
+            let targetFy = fyEl.options[0].value;
+            if (STATE.bootstrapMeta.defaultFinancialYear) {
+              const targetLower = STATE.bootstrapMeta.defaultFinancialYear.toLowerCase();
+              const matched = Array.from(fyEl.options).find(
+                (o) => o.value.toLowerCase() === targetLower || o.textContent.trim().toLowerCase() === targetLower
+              );
+              if (matched) targetFy = matched.value;
+            }
+            fyEl.value = targetFy;
+            STATE.filters.fy = targetFy;
+          }
+          const monthEl = document.getElementById('filter-month');
+          if (monthEl && monthEl.options.length > 0) {
+            monthEl.value = monthEl.options[0].value;
+            STATE.filters.month = monthEl.value;
+          }
+          Object.entries(FILTER_UI_CONFIG).forEach(([key, cfg]) => {
             if (STATE.lockedFilterKeys.has(key)) return;
-            const el = document.getElementById(id);
-            if (!el || el.options.length === 0) return;
-            el.value = el.options[0].value;
-            STATE.filters[key] = el.value;
+            const el = document.getElementById(cfg.id);
+            if (!el) return;
+            const fullList = getAuthorisedOptionsForKey(key);
+            populateSelect(cfg.id, fullList, cfg.defaultLabel);
+            el.disabled = false;
+            delete el.dataset.cascadeLoading;
+            el.value = 'ALL';
+            STATE.filters[key] = 'ALL';
           });
+          if ((STATE.bootstrapMeta.catalog || []).length > 0) {
+            if (STATE.lockedFilterKeys.has('branch')) {
+              applyCascadingFilters('branch', { preserveInvalid: true });
+            } else if (STATE.lockedFilterKeys.has('zone')) {
+              applyCascadingFilters('zone', { preserveInvalid: true });
+            }
+          } else {
+            const resetTrigger = STATE.lockedFilterKeys.has('branch') ? 'branch' : 'zone';
+            applyCascadingFilters(resetTrigger);
+          }
+          updateDynamicScopeSummary();
           updateMoreFiltersCount();
-          renderActiveRoute();
+
+          const cycleSeq = ++STATE.cascadeCycleSeq;
+          setFilterRefreshLoadingState(true, 'Resetting filters & refreshing dashboard…');
+          setExecutiveLoadingState(true);
+          try {
+            if ((STATE.bootstrapMeta.catalog || []).length === 0) {
+              const resetTrigger = STATE.lockedFilterKeys.has('branch') ? 'branch' : 'zone';
+              await fetchServerCascadedFilterOptions(resetTrigger, cycleSeq);
+            }
+            if (cycleSeq !== STATE.cascadeCycleSeq) return;
+            await renderActiveRoute('branch');
+          } finally {
+            if (cycleSeq === STATE.cascadeCycleSeq) {
+              setFilterRefreshLoadingState(false);
+              if (STATE.route !== 'executive') setExecutiveLoadingState(false);
+            }
+          }
         });
 
         // Executive Dashboard Refresh, Retry & Ranking Tabs (Top 10 / Bottom 10)
