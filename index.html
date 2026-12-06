@@ -1,0 +1,3555 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Daikin Dealer Performance Dashboard (Room AC)</title>
+    <meta
+      name="description"
+      content="Executive and operational BI dashboard for Daikin India Room Air Conditioning dealer, branch, and category sales performance from April 2021 onwards."
+    />
+    <meta property="og:title" content="Daikin Dealer Performance Dashboard (Room AC)" />
+    <meta
+      property="og:description"
+      content="Executive and operational BI dashboard for Daikin India Room Air Conditioning dealer, branch, and category sales performance from April 2021 onwards."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Stitch Approved Typography & Iconography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+      rel="stylesheet"
+    />
+
+    <!-- Chart.js (Mandatory Vanilla JS Charting Library) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <style>
+      /* ==========================================================================
+         Daikin Room AC Dealer BI — Design System Tokens (Stitch Reference)
+         ========================================================================== */
+      :root {
+        --daikin-navy: #003b73;
+        --daikin-blue: #0097e0;
+        --daikin-sky: #e7f2ff;
+
+        --success: #137333;
+        --on-success: #ffffff;
+        --success-container: #e6f4ea;
+        --on-success-container: #0d5224;
+
+        --warning: #9a5b00;
+        --on-warning: #ffffff;
+        --warning-container: #fef3c7;
+        --on-warning-container: #78350f;
+
+        --info: #006496;
+        --on-info: #ffffff;
+        --info-container: #e7f2ff;
+        --on-info-container: #003350;
+
+        --light-primary: #00254d;
+        --light-on-primary: #ffffff;
+        --light-primary-container: #003b73;
+        --light-on-primary-container: #d5e3ff;
+
+        --light-secondary: #006496;
+        --light-on-secondary: #ffffff;
+        --light-secondary-container: #cce5ff;
+        --light-on-secondary-container: #003350;
+
+        --light-error: #ba1a1a;
+        --light-on-error: #ffffff;
+        --light-error-container: #ffdad6;
+        --light-on-error-container: #93000a;
+
+        --light-surface: #f7f9fc;
+        --light-surface-lowest: #ffffff;
+        --light-surface-low: #f1f4f9;
+        --light-surface-container: #eaeff6;
+        --light-on-surface: #1a1c20;
+        --light-on-surface-variant: #434750;
+        --light-outline: #737781;
+        --light-outline-variant: #d0d7e2;
+        --light-inverse-surface: #0f1b2d;
+
+        --gutter-xs: 4px;
+        --gutter-sm: 8px;
+        --gutter-md: 16px;
+        --gutter-lg: 24px;
+        --gutter-xl: 32px;
+
+        --radius-sm: 4px;
+        --radius: 8px;
+        --radius-md: 12px;
+
+        --font-headline: 'Red Hat Display', sans-serif;
+        --font-body: 'Commissioner', sans-serif;
+        --font-mono: 'Red Hat Mono', monospace;
+
+        --transition-fast: 120ms ease-out;
+        --transition-surface: 220ms cubic-bezier(0.2, 0, 0, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--light-surface);
+        color: var(--light-on-surface);
+        font-family: var(--font-body);
+        font-size: 14px;
+        line-height: 20px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      p {
+        margin: 0;
+      }
+
+      button,
+      input,
+      select {
+        font-family: inherit;
+      }
+
+      .material-symbols-outlined {
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        line-height: 1 !important;
+        box-sizing: content-box;
+        overflow: hidden;
+        white-space: nowrap;
+        direction: ltr;
+        vertical-align: middle;
+        user-select: none;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* ==========================================================================
+         App Shell Layout
+         ========================================================================== */
+      .app-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: row;
+      }
+
+      .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 27, 45, 0.5);
+        z-index: 35;
+      }
+
+      .sidebar {
+        width: 260px;
+        min-height: 100vh;
+        background-color: var(--light-primary);
+        color: var(--light-on-primary);
+        border-right: 1px solid var(--light-primary-container);
+        display: flex;
+        flex-direction: column;
+        flex-shrink: 0;
+        z-index: 40;
+      }
+
+      .sidebar-brand {
+        padding: var(--gutter-lg);
+        border-bottom: 1px solid var(--light-primary-container);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gutter-sm);
+      }
+
+      .brand-lockup {
+        display: flex;
+        align-items: center;
+        gap: var(--gutter-sm);
+      }
+
+      .brand-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius);
+        background-color: var(--daikin-blue);
+        color: var(--light-on-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .brand-title {
+        font-family: var(--font-headline);
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--light-on-primary);
+      }
+
+      .brand-subtitle {
+        font-size: 11px;
+        line-height: 14px;
+        letter-spacing: 0.3px;
+        font-weight: 500;
+        color: var(--light-on-primary-container);
+      }
+
+      .sidebar-nav {
+        flex: 1;
+        padding: var(--gutter-md);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        overflow-y: auto;
+      }
+
+      .nav-item {
+        width: 100%;
+        border: none;
+        background: transparent;
+        color: var(--light-on-primary-container);
+        padding: 10px 12px;
+        border-radius: var(--radius);
+        border-left: 2px solid transparent;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gutter-sm);
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 600;
+        letter-spacing: 0.1px;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color var(--transition-fast), color var(--transition-fast);
+      }
+
+      .nav-item-left {
+        display: flex;
+        align-items: center;
+        gap: var(--gutter-sm);
+        min-width: 0;
+      }
+
+      .nav-item-left span:last-child {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .nav-item:hover {
+        background-color: var(--light-primary-container);
+        color: var(--light-on-primary);
+      }
+
+      .nav-item.is-active {
+        background-color: var(--light-primary-container);
+        color: var(--light-on-primary);
+        border-left-color: var(--daikin-blue);
+      }
+
+      .nav-item.is-active .nav-icon {
+        color: var(--daikin-blue);
+      }
+
+      .nav-icon {
+        font-size: 20px;
+        flex-shrink: 0;
+      }
+
+      .nav-divider {
+        margin: 8px 0;
+        border-top: 1px solid var(--light-primary-container);
+      }
+
+      .nav-count-badge {
+        padding: 2px 8px;
+        border-radius: 9999px;
+        background-color: var(--warning-container);
+        color: var(--on-warning-container);
+        font-size: 11px;
+        line-height: 14px;
+        font-weight: 600;
+      }
+
+      .sidebar-footer {
+        padding: var(--gutter-md);
+        border-top: 1px solid var(--light-primary-container);
+      }
+
+      .sidebar-footer-box {
+        border-radius: var(--radius);
+        background-color: var(--light-primary-container);
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        gap: var(--gutter-sm);
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--light-on-primary-container);
+      }
+
+      .workspace {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* ==========================================================================
+         Sticky Top Header
+         ========================================================================== */
+      .top-header {
+        position: sticky;
+        top: 0;
+        z-index: 25;
+        background-color: var(--light-surface-lowest);
+        border-bottom: 1px solid var(--light-outline-variant);
+        padding: var(--gutter-md) var(--gutter-lg);
+      }
+
+      .top-header-inner {
+        max-width: 1440px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gutter-md);
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: var(--gutter-md);
+      }
+
+      .header-title {
+        font-family: var(--font-headline);
+        font-size: 24px;
+        line-height: 32px;
+        letter-spacing: -0.2px;
+        font-weight: 700;
+        color: var(--light-primary);
+      }
+
+      .header-subtitle {
+        font-size: 12px;
+        line-height: 16px;
+        letter-spacing: 0.1px;
+        color: var(--light-on-surface-variant);
+      }
+
+      .header-right {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--gutter-sm);
+      }
+
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius);
+        border: 1px solid var(--light-outline-variant);
+        background: var(--light-surface-lowest);
+        color: var(--light-primary);
+        cursor: pointer;
+      }
+
+      .icon-btn:hover {
+        background-color: var(--light-surface-low);
+      }
+
+      .mobile-only {
+        display: none;
+      }
+
+      /* ==========================================================================
+         Badges, Pills, Buttons, Form Inputs
+         ========================================================================== */
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        border-radius: 9999px;
+        font-size: 11px;
+        line-height: 14px;
+        letter-spacing: 0.3px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .badge-info {
+        background-color: var(--info-container);
+        color: var(--on-info-container);
+      }
+
+      .badge-success {
+        background-color: var(--success-container);
+        color: var(--on-success-container);
+      }
+
+      .badge-warning {
+        background-color: var(--warning-container);
+        color: var(--on-warning-container);
+      }
+
+      .badge-error {
+        background-color: var(--light-error-container);
+        color: var(--light-on-error-container);
+      }
+
+      .badge-neutral {
+        background-color: var(--light-surface-container);
+        color: var(--light-on-surface-variant);
+      }
+
+      .badge-primary {
+        background-color: var(--light-primary);
+        color: var(--light-on-primary);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 7px 14px;
+        border-radius: var(--radius);
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        white-space: nowrap;
+        transition: background-color var(--transition-fast), border-color var(--transition-fast);
+      }
+
+      .btn:disabled {
+        background-color: var(--light-surface-container);
+        color: var(--light-on-surface-variant);
+        cursor: not-allowed;
+        opacity: 0.7;
+      }
+
+      .btn-primary {
+        background-color: var(--light-primary);
+        color: var(--light-on-primary);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--light-primary-container);
+      }
+
+      .btn-secondary {
+        background-color: var(--light-surface-lowest);
+        color: var(--light-primary);
+        border-color: var(--light-outline-variant);
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: var(--light-surface-low);
+      }
+
+      .btn-subtle {
+        background-color: var(--light-surface-low);
+        color: var(--light-primary);
+        border-color: var(--light-outline-variant);
+      }
+
+      .btn-subtle:hover:not(:disabled) {
+        background-color: var(--light-surface-container);
+      }
+
+      .auth-user-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background-color: var(--light-surface-low);
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius);
+        padding: 5px 12px;
+      }
+
+      .auth-user-meta {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+      }
+
+      .auth-user-name {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--light-primary);
+      }
+
+      .auth-user-sub {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--light-on-surface-variant);
+      }
+
+      .role-switcher-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background-color: var(--light-surface-low);
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius);
+        padding: 6px 10px;
+      }
+
+      .role-switcher-select {
+        border: none;
+        background: transparent;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--light-primary);
+        outline: none;
+        cursor: pointer;
+      }
+
+      .phase-info-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        border-radius: var(--radius-md);
+        background-color: var(--light-surface-lowest);
+        border: 1px solid var(--light-outline-variant);
+        border-left: 3px solid var(--daikin-blue);
+        font-size: 12px;
+        color: var(--light-on-surface-variant);
+      }
+
+      .access-denied-box {
+        padding: 48px 24px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+
+      .access-denied-detail {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: var(--radius);
+        background-color: var(--light-error-container);
+        color: var(--light-on-error-container);
+        font-size: 12px;
+        line-height: 18px;
+        text-align: left;
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .field-label {
+        font-size: 11px;
+        line-height: 14px;
+        letter-spacing: 0.3px;
+        font-weight: 500;
+        color: var(--light-on-surface-variant);
+      }
+
+      .field-control {
+        width: 100%;
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius);
+        background-color: var(--light-surface-lowest);
+        color: var(--light-on-surface);
+        padding: 7px 10px;
+        font-size: 12px;
+        line-height: 16px;
+        outline: none;
+        transition: border-color var(--transition-fast);
+      }
+
+      .field-control:focus {
+        border-color: var(--daikin-blue);
+        box-shadow: 0 0 0 1px var(--daikin-blue);
+      }
+
+      .field-control:disabled {
+        background-color: var(--light-surface-low);
+        color: var(--light-on-surface-variant);
+        cursor: not-allowed;
+      }
+
+      .search-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .search-wrap .search-icon {
+        position: absolute;
+        left: 10px;
+        font-size: 18px;
+        color: var(--light-on-surface-variant);
+        pointer-events: none;
+      }
+
+      .search-wrap .field-control {
+        padding-left: 34px;
+      }
+
+      /* ==========================================================================
+         Main Content & Surface Cards
+         ========================================================================== */
+      .main-content {
+        flex: 1;
+        width: 100%;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: var(--gutter-lg);
+        display: flex;
+        flex-direction: column;
+        gap: var(--gutter-lg);
+      }
+
+      .card {
+        background-color: var(--light-surface-lowest);
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius-md);
+        padding: var(--gutter-lg);
+        display: flex;
+        flex-direction: column;
+        gap: var(--gutter-md);
+      }
+
+      .card-compact {
+        padding: var(--gutter-md);
+        gap: var(--gutter-sm);
+      }
+
+      .card-table {
+        padding: 0;
+        gap: 0;
+        overflow: hidden;
+      }
+
+      .card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gutter-sm);
+      }
+
+      .card-title {
+        font-family: var(--font-headline);
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+        color: var(--light-primary);
+      }
+
+      .card-subtitle {
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--light-on-surface-variant);
+      }
+
+      .link-action {
+        background: none;
+        border: none;
+        padding: 0;
+        color: var(--light-secondary);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .link-action:hover {
+        color: var(--light-primary);
+        text-decoration: underline;
+      }
+
+      /* Role Scope Banner */
+      .role-banner {
+        border-radius: var(--radius-md);
+        background-color: var(--info-container);
+        border: 1px solid var(--light-outline-variant);
+        padding: 10px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gutter-md);
+        color: var(--on-info-container);
+        font-size: 12px;
+      }
+
+      .role-banner-left {
+        display: flex;
+        align-items: center;
+        gap: var(--gutter-sm);
+      }
+
+      /* Grids */
+      .filters-primary-row {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(120px, 1fr)) auto;
+        gap: var(--gutter-sm);
+        align-items: end;
+      }
+
+      .filters-secondary-grid {
+        padding-top: var(--gutter-sm);
+        border-top: 1px solid var(--light-outline-variant);
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--gutter-sm);
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: var(--gutter-md);
+      }
+
+      .grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--gutter-md);
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--gutter-lg);
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--gutter-lg);
+      }
+
+      .grid-2-1 {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: var(--gutter-lg);
+      }
+
+      .dealer-filter-grid {
+        display: grid;
+        grid-template-columns: 2fr repeat(4, minmax(0, 1fr));
+        gap: var(--gutter-sm);
+        align-items: end;
+      }
+
+      /* KPI Cards */
+      .kpi-card {
+        background-color: var(--light-surface-lowest);
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius-md);
+        padding: var(--gutter-md);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: var(--gutter-sm);
+      }
+
+      .kpi-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gutter-xs);
+      }
+
+      .kpi-label {
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        color: var(--light-on-surface-variant);
+      }
+
+      .kpi-value {
+        font-family: var(--font-headline);
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 700;
+        letter-spacing: -0.2px;
+        color: var(--light-primary);
+      }
+
+      .kpi-value.is-success {
+        color: var(--success);
+      }
+
+      .kpi-value.is-error {
+        color: var(--light-error);
+      }
+
+      .kpi-meta {
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--light-on-surface-variant);
+      }
+
+      .kpi-meta.is-success {
+        color: var(--success);
+      }
+
+      /* Charts */
+      .chart-box {
+        position: relative;
+        width: 100%;
+        height: 255px;
+      }
+
+      .chart-box-tall {
+        height: 300px;
+      }
+
+      .legend-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--gutter-md);
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--light-on-surface-variant);
+      }
+
+      .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 9999px;
+        display: inline-block;
+      }
+
+      /* Progress Bar Lists */
+      .progress-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .progress-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .progress-item-clickable {
+        cursor: pointer;
+        border-radius: var(--radius);
+        padding: 4px 6px;
+        margin: -4px -6px;
+        transition: background-color var(--transition-fast);
+      }
+
+      .progress-item-clickable:hover {
+        background-color: var(--light-surface-low);
+      }
+
+      .progress-row-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 13px;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 10px;
+        border-radius: 9999px;
+        background-color: var(--light-surface-low);
+        overflow: hidden;
+      }
+
+      .progress-fill {
+        height: 100%;
+        border-radius: 9999px;
+        transition: width var(--transition-surface);
+      }
+
+      /* Tabs */
+      .tablist {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        border-radius: var(--radius);
+        background-color: var(--light-surface-low);
+        border: 1px solid var(--light-outline-variant);
+      }
+
+      .tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--light-on-surface-variant);
+        padding: 6px 14px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background-color var(--transition-fast), color var(--transition-fast);
+      }
+
+      .tab-btn:hover {
+        color: var(--light-primary);
+      }
+
+      .tab-btn.is-active {
+        background-color: var(--light-surface-lowest);
+        color: var(--light-primary);
+        box-shadow: 0 1px 2px rgba(0, 37, 77, 0.08);
+      }
+
+      /* Tables */
+      .table-toolbar {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--light-outline-variant);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gutter-sm);
+      }
+
+      .table-scroll {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+      }
+
+      thead {
+        background-color: var(--light-surface-low);
+        border-bottom: 1px solid var(--light-outline-variant);
+      }
+
+      th {
+        padding: 10px 14px;
+        font-size: 11px;
+        line-height: 14px;
+        letter-spacing: 0.3px;
+        font-weight: 600;
+        color: var(--light-on-surface-variant);
+        white-space: nowrap;
+      }
+
+      th.is-sortable {
+        cursor: pointer;
+        user-select: none;
+      }
+
+      th.is-sortable:hover {
+        color: var(--light-primary);
+      }
+
+      th.is-sorted {
+        color: var(--light-primary);
+      }
+
+      td {
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--light-outline-variant);
+        font-size: 13px;
+        line-height: 18px;
+        color: var(--light-on-surface);
+        white-space: nowrap;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      tbody tr:hover {
+        background-color: var(--light-surface-low);
+      }
+
+      tr.clickable-row {
+        cursor: pointer;
+      }
+
+      .text-right {
+        text-align: right;
+      }
+
+      .mono-code {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--light-secondary);
+      }
+
+      .dealer-link {
+        background: none;
+        border: none;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .dealer-link:hover {
+        text-decoration: underline;
+        color: var(--light-secondary);
+      }
+
+      .table-footer {
+        padding: 12px 16px;
+        border-top: 1px solid var(--light-outline-variant);
+        background-color: var(--light-surface-low);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gutter-sm);
+      }
+
+      /* Surface Items inside Cards (Branch Rank Rows, DSP Status Boxes) */
+      .sub-surface-row {
+        padding: 12px;
+        border-radius: var(--radius);
+        background-color: var(--light-surface-low);
+        border: 1px solid var(--light-outline-variant);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--gutter-sm);
+      }
+
+      .sub-surface-row.is-info {
+        background-color: var(--info-container);
+        color: var(--on-info-container);
+      }
+
+      .sub-surface-row.is-clickable {
+        cursor: pointer;
+        transition: border-color var(--transition-fast);
+      }
+
+      .sub-surface-row.is-clickable:hover {
+        border-color: var(--daikin-blue);
+      }
+
+      /* Dealer Profile Header Details */
+      .profile-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: var(--gutter-md);
+        padding-top: var(--gutter-md);
+        border-top: 1px solid var(--light-outline-variant);
+      }
+
+      /* Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 27, 45, 0.52);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: var(--gutter-md);
+      }
+
+      .modal-panel {
+        background-color: var(--light-surface-lowest);
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius-md);
+        max-width: 460px;
+        width: 100%;
+        padding: var(--gutter-lg);
+        display: flex;
+        flex-direction: column;
+        gap: var(--gutter-md);
+      }
+
+      /* Empty / Loading / Error State Boxes */
+      .state-box {
+        padding: 40px 24px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        color: var(--light-on-surface-variant);
+      }
+
+      .skeleton-bar {
+        height: 16px;
+        border-radius: var(--radius-sm);
+        background: linear-gradient(90deg, #eaeff6 25%, #f7f9fc 50%, #eaeff6 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.4s infinite linear;
+      }
+
+      @keyframes shimmer {
+        0% {
+          background-position: 200% 0;
+        }
+        100% {
+          background-position: -200% 0;
+        }
+      }
+
+      /* ==========================================================================
+         Responsive Breakpoints
+         ========================================================================== */
+      @media (max-width: 1279px) {
+        .kpi-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .grid-2-1 {
+          grid-template-columns: 1fr;
+        }
+        .grid-3 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .grid-4 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .filters-primary-row {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .profile-meta-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 1023px) {
+        .mobile-only {
+          display: inline-flex;
+        }
+        .sidebar {
+          position: fixed;
+          inset: 0 auto 0 0;
+          transform: translateX(-100%);
+          transition: transform var(--transition-surface);
+        }
+        .sidebar.is-open {
+          transform: translateX(0);
+        }
+        .dealer-filter-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 767px) {
+        .kpi-grid,
+        .grid-4,
+        .grid-3,
+        .filters-primary-row,
+        .filters-secondary-grid,
+        .dealer-filter-grid,
+        .profile-meta-grid {
+          grid-template-columns: 1fr;
+        }
+        .main-content {
+          padding: var(--gutter-md);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="app-shell">
+      <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+      <!-- Persistent Sidebar -->
+      <aside id="app-sidebar" class="sidebar" aria-label="Application Sidebar">
+        <div class="sidebar-brand">
+          <div class="brand-lockup">
+            <div class="brand-icon">
+              <span class="material-symbols-outlined" style="font-size: 22px" aria-hidden="true">ac_unit</span>
+            </div>
+            <div>
+              <div class="brand-title">DAIKIN</div>
+              <div class="brand-subtitle">Room AC · Dealer BI</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="close-sidebar-btn"
+            class="mobile-only icon-btn"
+            style="background: transparent; border-color: rgba(255, 255, 255, 0.2); color: #ffffff"
+            aria-label="Close navigation"
+          >
+            <span class="material-symbols-outlined" style="font-size: 20px" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="Primary Navigation" class="sidebar-nav" id="sidebar-nav">
+          <button type="button" class="nav-item is-active" data-route="executive">
+            <span class="nav-item-left">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">dashboard</span>
+              <span>Executive Dashboard</span>
+            </span>
+          </button>
+          <button type="button" class="nav-item" data-route="dealer-performance">
+            <span class="nav-item-left">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">storefront</span>
+              <span>Dealer Performance</span>
+            </span>
+          </button>
+          <button type="button" class="nav-item" data-route="branch-performance">
+            <span class="nav-item-left">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">apartment</span>
+              <span>Branch Performance</span>
+            </span>
+          </button>
+          <button type="button" class="nav-item" data-route="category-analysis">
+            <span class="nav-item-left">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">category</span>
+              <span>Category Analysis</span>
+            </span>
+          </button>
+          <button type="button" class="nav-item" data-route="monthly-sales">
+            <span class="nav-item-left">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">calendar_month</span>
+              <span>Monthly Sales Analysis</span>
+            </span>
+          </button>
+          <button type="button" class="nav-item" data-route="dealer-ranking">
+            <span class="nav-item-left">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">leaderboard</span>
+              <span>Dealer Ranking</span>
+            </span>
+          </button>
+          <button type="button" class="nav-item" data-route="dealer-profile">
+            <span class="nav-item-left">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">badge</span>
+              <span>Dealer Profile</span>
+            </span>
+          </button>
+
+          <div class="nav-divider"></div>
+
+          <button type="button" class="nav-item" data-route="data-quality">
+            <span class="nav-item-left">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">verified_user</span>
+              <span>Data Quality</span>
+            </span>
+            <span id="sidebar-dq-count" class="nav-count-badge tabular-nums">0</span>
+          </button>
+          <button type="button" class="nav-item" data-route="user-management">
+            <span class="nav-item-left">
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">manage_accounts</span>
+              <span>User Management</span>
+            </span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-footer-box">
+            <span class="material-symbols-outlined" style="font-size: 18px; color: var(--daikin-blue)" aria-hidden="true">
+              info
+            </span>
+            <span id="sidebar-range-label">Connecting to Apps Script…</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="workspace">
+        <!-- Sticky Top Header -->
+        <header class="top-header">
+          <div class="top-header-inner">
+            <div class="header-left">
+              <button type="button" id="open-sidebar-btn" class="icon-btn mobile-only" aria-label="Open navigation">
+                <span class="material-symbols-outlined" style="font-size: 20px" aria-hidden="true">menu</span>
+              </button>
+              <div>
+                <h1 id="page-title" class="header-title">Executive Dashboard</h1>
+                <p id="page-subtitle" class="header-subtitle">
+                  Room Air Conditioning · Dealer Sales Performance (Apr 2021 onwards)
+                </p>
+              </div>
+            </div>
+
+            <div class="header-right">
+              <span id="header-status-badge" class="badge badge-info" role="status">
+                <span id="header-status-icon" class="material-symbols-outlined" style="font-size: 14px" aria-hidden="true">sync</span>
+                <span id="header-status-text">Connecting to API…</span>
+              </span>
+
+              <!-- Server-Authenticated User Identity (Phase 2 getBootstrap) -->
+              <div id="auth-user-box" class="auth-user-chip hidden" aria-label="Authenticated User Profile">
+                <span
+                  class="material-symbols-outlined"
+                  style="font-size: 18px; color: var(--light-primary)"
+                  aria-hidden="true"
+                >
+                  verified_user
+                </span>
+                <div class="auth-user-meta">
+                  <span id="auth-user-name" class="auth-user-name">—</span>
+                  <span id="auth-user-sub" class="auth-user-sub">—</span>
+                </div>
+              </div>
+
+              <!-- Contextual Header Controls -->
+              <label id="header-dealer-picker-box" class="role-switcher-wrap hidden">
+                <span class="field-label" style="margin-right: 4px">Select Dealer:</span>
+                <select id="profile-dealer-select" aria-label="Select Dealer" class="role-switcher-select"></select>
+              </label>
+
+              <button type="button" id="open-add-user-btn" class="btn btn-primary hidden">
+                <span class="material-symbols-outlined" style="font-size: 18px" aria-hidden="true">person_add</span>
+                <span>Add Authorised User</span>
+              </button>
+
+              <button type="button" id="reconnect-btn" class="btn btn-secondary" title="Re-verify API Ping &amp; Bootstrap">
+                <span class="material-symbols-outlined" style="font-size: 16px" aria-hidden="true">refresh</span>
+                <span>Reconnect</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Dynamic Route Content -->
+        <main class="main-content">
+          <!-- Authenticated User & Authorised Filters Scope Banner -->
+          <div id="role-banner" class="role-banner hidden">
+            <div class="role-banner-left">
+              <span class="material-symbols-outlined" style="font-size: 18px" aria-hidden="true">lock_person</span>
+              <span id="role-banner-text"></span>
+            </div>
+            <span id="role-banner-meta" style="font-weight: 600">Server-Verified Scope</span>
+          </div>
+
+          <!-- Global 14-Dimension Filter Bar (Shared across analytical views) -->
+          <section id="global-filter-bar" aria-label="Global Filters" class="card card-compact hidden">
+            <div class="filters-primary-row">
+              <label class="field-group">
+                <span class="field-label">Financial Year</span>
+                <select id="filter-fy" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">Month / Period</span>
+                <select id="filter-month" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">Zone</span>
+                <select id="filter-zone" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">Branch</span>
+                <select id="filter-branch" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">Tier Category</span>
+                <select id="filter-tier" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">DSP Status</span>
+                <select id="filter-dsp" class="field-control"></select>
+              </label>
+              <div style="display: flex; align-items: center; gap: 6px">
+                <button type="button" id="toggle-more-filters-btn" class="btn btn-subtle">
+                  <span class="material-symbols-outlined" style="font-size: 16px" aria-hidden="true">tune</span>
+                  <span id="more-filters-label">More Filters (8)</span>
+                </button>
+                <button type="button" id="reset-filters-btn" class="btn btn-secondary">Reset</button>
+              </div>
+            </div>
+
+            <div id="more-filters-panel" class="filters-secondary-grid hidden">
+              <label class="field-group">
+                <span class="field-label">Branch Region</span>
+                <select id="filter-region" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">City</span>
+                <select id="filter-city" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">District</span>
+                <select id="filter-district" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">Dealer</span>
+                <select id="filter-dealer" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">Dealer Category 1</span>
+                <select id="filter-cat1" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">Dealer Category 2</span>
+                <select id="filter-cat2" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">RA Scheme Category</span>
+                <select id="filter-scheme" class="field-control"></select>
+              </label>
+              <label class="field-group">
+                <span class="field-label">SA Category</span>
+                <select id="filter-sa" class="field-control"></select>
+              </label>
+            </div>
+          </section>
+
+          <!-- Async State Containers (Phase 1 Ping & Phase 2 Bootstrap) -->
+          <div id="view-loading-state" class="card">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span class="material-symbols-outlined" style="font-size: 20px; color: var(--daikin-blue)" aria-hidden="true">sync</span>
+              <div>
+                <h2 id="loading-state-title" class="card-title">Connecting to Apps Script Backend…</h2>
+                <p id="loading-state-detail" class="card-subtitle">Step 1/2: Testing API connectivity (?action=ping)</p>
+              </div>
+            </div>
+            <div class="skeleton-bar" style="width: 35%"></div>
+            <div class="skeleton-bar" style="width: 100%; height: 140px"></div>
+            <div class="skeleton-bar" style="width: 75%"></div>
+          </div>
+
+          <div id="view-error-state" class="card hidden">
+            <div class="state-box">
+              <span class="material-symbols-outlined" style="font-size: 40px; color: var(--light-error)" aria-hidden="true">cloud_off</span>
+              <h2 id="error-state-title" class="card-title">Unable to connect to Apps Script API</h2>
+              <p id="error-state-message" class="card-subtitle" style="max-width: 540px"></p>
+              <button type="button" id="retry-fetch-btn" class="btn btn-primary">Retry Connection</button>
+            </div>
+          </div>
+
+          <div id="view-access-denied" class="card hidden">
+            <div class="access-denied-box">
+              <span class="material-symbols-outlined" style="font-size: 44px; color: var(--light-error)" aria-hidden="true">gpp_bad</span>
+              <h2 id="access-denied-title" class="card-title">Access Denied</h2>
+              <p id="access-denied-message" class="card-subtitle" style="font-size: 13px"></p>
+              <div id="access-denied-detail" class="access-denied-detail hidden"></div>
+              <button type="button" id="retry-auth-btn" class="btn btn-primary">Retry Authentication</button>
+            </div>
+          </div>
+
+          <!-- ==================================================================
+               VIEW 1: EXECUTIVE DASHBOARD
+               ================================================================== -->
+          <div id="view-executive" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <div id="phase2-live-banner" class="phase-info-bar">
+              <div>
+                <strong style="color: var(--light-primary)">Phase 1 &amp; Phase 2 Live Connectivity Active:</strong>
+                <span id="phase2-live-summary">Verified API ping &amp; server session bootstrap.</span>
+              </div>
+              <span class="badge badge-info">Awaiting Phase 3 (getDashboardData)</span>
+            </div>
+            <!-- 5 KPI Cards -->
+            <section aria-label="Key Performance Indicators" class="kpi-grid">
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Total RA Sales</span>
+                  <span class="material-symbols-outlined" style="font-size: 18px; color: var(--daikin-blue)">payments</span>
+                </div>
+                <div>
+                  <p id="kpi-total-sales" class="kpi-value tabular-nums">₹ 0.0 Cr</p>
+                  <p id="kpi-period-caption" class="kpi-meta tabular-nums">Selected Financial Year</p>
+                </div>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Number of Dealers</span>
+                  <span class="material-symbols-outlined" style="font-size: 18px; color: var(--light-primary)">groups</span>
+                </div>
+                <div>
+                  <p id="kpi-dealer-count" class="kpi-value tabular-nums">0</p>
+                  <p id="kpi-network-caption" class="kpi-meta">Scoped Dealer Master</p>
+                </div>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Active Dealers (&gt; 0)</span>
+                  <span class="material-symbols-outlined" style="font-size: 18px; color: var(--success)">check_circle</span>
+                </div>
+                <div>
+                  <p id="kpi-active-dealers" class="kpi-value tabular-nums">0</p>
+                  <p id="kpi-active-rate" class="kpi-meta is-success tabular-nums">0.0% Participation</p>
+                </div>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Avg Sales / Active Dealer</span>
+                  <span class="material-symbols-outlined" style="font-size: 18px; color: var(--daikin-blue)">analytics</span>
+                </div>
+                <div>
+                  <p id="kpi-avg-sales" class="kpi-value tabular-nums">₹ 0.0 L</p>
+                  <p class="kpi-meta">Per Active Billing Dealer</p>
+                </div>
+              </article>
+
+              <article class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">Comparable YoY Growth</span>
+                  <span id="kpi-yoy-badge" class="badge badge-success tabular-nums">+0.0%</span>
+                </div>
+                <div>
+                  <p id="kpi-yoy-value" class="kpi-value is-success tabular-nums">+0.0%</p>
+                  <p class="kpi-meta">Target Achievement: N/A (No Target Data)</p>
+                </div>
+              </article>
+            </section>
+
+            <!-- Primary Charts Row -->
+            <section class="grid-2-1">
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Monthly RA Sales Trend</h2>
+                    <p id="exec-trend-subtitle" class="card-subtitle">
+                      Monthly sales trajectory (₹ Cr) across selected financial year vs. prior year
+                    </p>
+                  </div>
+                  <div class="legend-row">
+                    <span class="legend-item">
+                      <span class="legend-dot" style="background: var(--daikin-navy)"></span> Current Period
+                    </span>
+                    <span class="legend-item">
+                      <span class="legend-dot" style="background: var(--daikin-blue)"></span> Comparable Prior FY
+                    </span>
+                  </div>
+                </div>
+                <div class="chart-box">
+                  <canvas id="exec-monthly-chart"></canvas>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Financial Year Comparison</h2>
+                    <p class="card-subtitle">Annual &amp; YTD RA revenue from Apr 2021 onwards (₹ Cr)</p>
+                  </div>
+                </div>
+                <div class="chart-box">
+                  <canvas id="exec-fy-chart"></canvas>
+                </div>
+              </article>
+            </section>
+
+            <!-- Secondary Contribution Row -->
+            <section class="grid-2">
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Branch Sales Contribution</h2>
+                    <p class="card-subtitle">Branch-wise share of Room AC revenue</p>
+                  </div>
+                  <button type="button" class="link-action" data-jump-route="branch-performance">
+                    Compare Branches →
+                  </button>
+                </div>
+                <div id="exec-branch-contrib" class="progress-list"></div>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Dealer Category Contribution</h2>
+                    <p class="card-subtitle">Sales split across Dealer Category 1</p>
+                  </div>
+                  <button type="button" class="link-action" data-jump-route="category-analysis">
+                    Explore Categories →
+                  </button>
+                </div>
+                <div id="exec-category-contrib" class="progress-list"></div>
+              </article>
+            </section>
+
+            <!-- Top 10 & Bottom 10 Dealers -->
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Dealer Performance Ranking</h2>
+                  <p class="card-subtitle">Click any dealer row to inspect full historical profile from April 2021</p>
+                </div>
+                <div role="tablist" aria-label="Dealer Ranking Views" class="tablist">
+                  <button type="button" role="tab" id="tab-top10" class="tab-btn is-active" aria-selected="true">
+                    Top 10 Dealers
+                  </button>
+                  <button type="button" role="tab" id="tab-bottom10" class="tab-btn" aria-selected="false">
+                    Bottom 10 Dealers
+                  </button>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Dealer Code</th>
+                      <th>Dealer Name</th>
+                      <th>Branch</th>
+                      <th>Tier</th>
+                      <th class="text-right">Selected Period (₹ L)</th>
+                      <th class="text-right">YoY Growth</th>
+                    </tr>
+                  </thead>
+                  <tbody id="exec-ranking-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================================================================
+               VIEW 2: DEALER PERFORMANCE
+               ================================================================== -->
+          <div id="view-dealer-performance" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <section aria-label="Dealer Search and Filters" class="card card-compact">
+              <div class="dealer-filter-grid">
+                <label class="field-group">
+                  <span class="field-label">Search Dealer Code, Name, City or Pincode</span>
+                  <div class="search-wrap">
+                    <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+                    <input
+                      id="dp-search"
+                      type="search"
+                      class="field-control"
+                      placeholder="e.g. DLR-MUM-1042 or CoolAir"
+                    />
+                  </div>
+                </label>
+                <label class="field-group">
+                  <span class="field-label">Branch</span>
+                  <select id="dp-branch" class="field-control"></select>
+                </label>
+                <label class="field-group">
+                  <span class="field-label">Dealer Category 1</span>
+                  <select id="dp-cat1" class="field-control"></select>
+                </label>
+                <label class="field-group">
+                  <span class="field-label">Tier Category</span>
+                  <select id="dp-tier" class="field-control"></select>
+                </label>
+                <label class="field-group">
+                  <span class="field-label">DSP Status</span>
+                  <select id="dp-dsp" class="field-control"></select>
+                </label>
+              </div>
+            </section>
+
+            <section class="card card-table">
+              <div class="table-toolbar">
+                <span id="dp-count-label" style="font-size: 12px; font-weight: 500; color: var(--light-on-surface-variant)">
+                  Showing 0 dealers
+                </span>
+                <span class="card-subtitle">Click column header to sort · Click Dealer Code for Profile</span>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="is-sortable" data-dp-sort="code">Dealer Code ↕</th>
+                      <th class="is-sortable" data-dp-sort="name">Dealer Name ↕</th>
+                      <th>Branch</th>
+                      <th>City</th>
+                      <th>Cat 1</th>
+                      <th>Cat 2</th>
+                      <th>RA Scheme</th>
+                      <th>SA Cat</th>
+                      <th>DSP</th>
+                      <th class="text-right">No. DSP</th>
+                      <th>Tier</th>
+                      <th class="is-sortable text-right" data-dp-sort="totalRA">Total-RA (₹ L) ↕</th>
+                      <th class="is-sortable is-sorted text-right" data-dp-sort="periodSales">Selected Period (₹ L) ↓</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dp-tbody"></tbody>
+                </table>
+              </div>
+              <div class="table-footer">
+                <span id="dp-page-info" class="card-subtitle">Page 1 of 1</span>
+                <div style="display: flex; gap: 6px">
+                  <button type="button" id="dp-prev-btn" class="btn btn-secondary">Previous</button>
+                  <button type="button" id="dp-next-btn" class="btn btn-secondary">Next</button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================================================================
+               VIEW 3: BRANCH PERFORMANCE
+               ================================================================== -->
+          <div id="view-branch-performance" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <section id="branch-summary-cards" aria-label="Branch Comparison Cards" class="grid-4"></section>
+
+            <section class="grid-2-1">
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 id="branch-chart-title" class="card-title">Monthly Branch Sales Trends</h2>
+                    <p class="card-subtitle">Summer peak (Apr–Jun) and festive demand (Oct–Nov) across branches</p>
+                  </div>
+                </div>
+                <div class="chart-box chart-box-tall">
+                  <canvas id="branch-trend-chart"></canvas>
+                </div>
+              </article>
+
+              <article class="card">
+                <div>
+                  <h2 class="card-title">Branch Sales Ranking &amp; YoY</h2>
+                  <p class="card-subtitle">Active dealer contribution &amp; average sales per dealer</p>
+                </div>
+                <div id="branch-ranking-list" style="display: flex; flex-direction: column; gap: 10px"></div>
+              </article>
+            </section>
+          </div>
+
+          <!-- ==================================================================
+               VIEW 4: CATEGORY ANALYSIS
+               ================================================================== -->
+          <div id="view-category-analysis" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <section id="category-cards-grid" class="grid-3"></section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Category Revenue Comparison (₹ Cr)</h2>
+                  <p class="card-subtitle">Volume distribution across Dealer Category 1 and Tier Category for selected period</p>
+                </div>
+              </div>
+              <div class="chart-box">
+                <canvas id="category-comparison-chart"></canvas>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================================================================
+               VIEW 5: MONTHLY SALES ANALYSIS
+               ================================================================== -->
+          <div id="view-monthly-sales" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Multi-Year Monthly Sales Trajectory (Apr 2021 – Nov 2026)</h2>
+                  <p id="monthly-module-subtitle" class="card-subtitle">
+                    Dynamic monthly headers detected from Dealer_Master (68 monthly periods)
+                  </p>
+                </div>
+              </div>
+              <div class="chart-box chart-box-tall">
+                <canvas id="monthly-full-chart"></canvas>
+              </div>
+            </section>
+
+            <section class="card card-table">
+              <div class="table-toolbar">
+                <div>
+                  <h2 class="card-title">Monthly Sales Breakdown &amp; Comparable YoY</h2>
+                  <p class="card-subtitle">Selected Financial Year monthly performance vs. prior FY</p>
+                </div>
+                <span id="monthly-table-badge" class="badge badge-info">Apr – Mar</span>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Month</th>
+                      <th class="text-right">Selected FY Sales (₹ Cr)</th>
+                      <th class="text-right">Prior FY Sales (₹ Cr)</th>
+                      <th class="text-right">YoY Variance</th>
+                      <th class="text-right">Active Dealers (&gt; 0)</th>
+                      <th class="text-right">Avg / Active Dealer (₹ L)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monthly-analysis-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================================================================
+               VIEW 6: DEALER RANKING
+               ================================================================== -->
+          <div id="view-dealer-ranking" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Dealer Leaderboard &amp; Contribution Ranking</h2>
+                  <p class="card-subtitle">Top, Bottom (including negative billing), and Full Network ranking</p>
+                </div>
+                <div role="tablist" aria-label="Leaderboard Filter" class="tablist">
+                  <button type="button" class="tab-btn is-active" data-rank-mode="top10">Top 10</button>
+                  <button type="button" class="tab-btn" data-rank-mode="bottom10">Bottom 10</button>
+                  <button type="button" class="tab-btn" data-rank-mode="all">All Dealers</button>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Dealer Code</th>
+                      <th>Dealer Name</th>
+                      <th>Branch</th>
+                      <th>Cat 1</th>
+                      <th>Tier</th>
+                      <th>DSP</th>
+                      <th class="text-right">Selected Period (₹ L)</th>
+                      <th class="text-right">Share %</th>
+                      <th class="text-right">Comparable YoY</th>
+                    </tr>
+                  </thead>
+                  <tbody id="full-ranking-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================================================================
+               VIEW 7: DEALER PROFILE
+               ================================================================== -->
+          <div id="view-dealer-profile" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <section class="card">
+              <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px">
+                <div>
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px">
+                    <span id="prof-code" class="mono-code badge badge-info">DLR-MUM-1042</span>
+                    <span id="prof-tier" class="badge badge-primary">Platinum Tier</span>
+                    <span id="prof-dsp" class="badge badge-success">DSP Active</span>
+                  </div>
+                  <h2 id="prof-name" style="font-family: var(--font-headline); font-size: 20px; line-height: 28px; font-weight: 600; color: var(--light-primary)">
+                    CoolAir Systems Pvt Ltd
+                  </h2>
+                  <p id="prof-location" class="card-subtitle" style="font-size: 13px; margin-top: 2px">
+                    Mumbai Branch · West Zone
+                  </p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 24px">
+                  <div class="text-right">
+                    <div class="field-label">Total-RA (Apr 21+)</div>
+                    <div id="prof-cum-sales" class="kpi-value tabular-nums">₹ 0.0 L</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="field-label" id="prof-yoy-label">Selected FY YoY</div>
+                    <div id="prof-yoy" class="kpi-value is-success tabular-nums">+0.0%</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="profile-meta-grid">
+                <div>
+                  <div class="field-label">Dealer Category 1</div>
+                  <div id="prof-cat1" style="font-weight: 600">–</div>
+                </div>
+                <div>
+                  <div class="field-label">Dealer Category 2</div>
+                  <div id="prof-cat2" style="font-weight: 600">–</div>
+                </div>
+                <div>
+                  <div class="field-label">RA Scheme / SA Cat</div>
+                  <div id="prof-scheme-sa" style="font-weight: 600">–</div>
+                </div>
+                <div>
+                  <div class="field-label">No. of DSPs</div>
+                  <div id="prof-dsp-count" class="tabular-nums" style="font-weight: 600">–</div>
+                </div>
+                <div>
+                  <div class="field-label">History with DAIPL</div>
+                  <div id="prof-history" style="font-weight: 600">–</div>
+                </div>
+                <div>
+                  <div class="field-label">vs Branch Avg</div>
+                  <div id="prof-bench" class="tabular-nums" style="font-weight: 600; color: var(--success)">–</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="grid-2-1">
+              <article class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Monthly Sales Trend vs. Branch Average</h2>
+                    <p class="card-subtitle">Monthly Room AC billing (₹ Lakhs) for selected FY</p>
+                  </div>
+                </div>
+                <div class="chart-box">
+                  <canvas id="prof-trend-chart"></canvas>
+                </div>
+              </article>
+
+              <article class="card">
+                <div>
+                  <h2 class="card-title">Financial-Year-Wise Sales</h2>
+                  <p class="card-subtitle">April 2021 onwards (₹ Lakhs)</p>
+                </div>
+                <div class="chart-box">
+                  <canvas id="prof-fy-chart"></canvas>
+                </div>
+              </article>
+            </section>
+
+            <section class="card card-table">
+              <div class="table-toolbar">
+                <h2 class="card-title">Monthly Sales History (Apr 2021 – Nov 2026)</h2>
+                <span class="field-label">All values in ₹ Lakhs · Negative values preserved</span>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Month</th>
+                      <th class="text-right">FY 21–22</th>
+                      <th class="text-right">FY 22–23</th>
+                      <th class="text-right">FY 23–24</th>
+                      <th class="text-right">FY 24–25</th>
+                      <th class="text-right">FY 25–26</th>
+                      <th class="text-right" style="color: var(--light-primary)">FY 26–27 (YTD)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="prof-history-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================================================================
+               VIEW 8: DATA QUALITY
+               ================================================================== -->
+          <div id="view-data-quality" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <section id="dq-summary-cards" aria-label="Data Quality Issue Summary" class="grid-4"></section>
+
+            <section class="card card-table">
+              <div class="table-toolbar">
+                <h2 id="dq-queue-title" class="card-title">Exception Queue (0 Records)</h2>
+                <select id="dq-filter" aria-label="Filter by issue type" class="field-control" style="width: auto; min-width: 220px">
+                  <option value="ALL">All Issue Types</option>
+                  <option value="Missing Master">Missing Master Information</option>
+                  <option value="Category Mismatch">Inconsistent Categories</option>
+                  <option value="Negative Sales">Negative Sales Entries</option>
+                  <option value="Duplicate Name">Duplicate Dealer Names</option>
+                </select>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Dealer Code (Primary Key)</th>
+                      <th>Dealer Name</th>
+                      <th>Branch</th>
+                      <th>Issue Type</th>
+                      <th>Diagnostic Detail</th>
+                      <th>Severity</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dq-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- ==================================================================
+               VIEW 9: USER MANAGEMENT
+               ================================================================== -->
+          <div id="view-user-management" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <section aria-label="Role Access Scope" class="grid-4">
+              <article class="kpi-card">
+                <span class="card-title">Administrator</span>
+                <span class="card-subtitle">Full access across all Zones, Branches, Data Quality &amp; User Management.</span>
+              </article>
+              <article class="kpi-card">
+                <span class="card-title">Regional Head</span>
+                <span class="card-subtitle">Scoped to assigned Zone (e.g., West: Mumbai, Pune, Ahmedabad, Goa).</span>
+              </article>
+              <article class="kpi-card">
+                <span class="card-title">Branch Manager</span>
+                <span class="card-subtitle">Restricted strictly to dealers within assigned Branch (e.g., Mumbai).</span>
+              </article>
+              <article class="kpi-card">
+                <span class="card-title">Category Head</span>
+                <span class="card-subtitle">Authorised for Room AC category, RA Scheme, SA &amp; Tier analytics.</span>
+              </article>
+            </section>
+
+            <section class="card card-table">
+              <div class="table-toolbar">
+                <h2 class="card-title">Authorised Users Directory (User_Access Schema · Admin Only)</h2>
+                <span id="user-count-label" class="field-label">0 Active Accounts</span>
+              </div>
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>User Name</th>
+                      <th>Verified Email</th>
+                      <th>Role</th>
+                      <th>Authorised Scope</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="users-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Add Authorised User Modal -->
+    <div id="add-user-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-user-title">
+      <div class="modal-panel">
+        <div class="card-header">
+          <h2 id="add-user-title" class="card-title">Add Authorised User</h2>
+          <button type="button" id="close-add-user" class="icon-btn" style="width: 30px; height: 30px" aria-label="Close modal">
+            <span class="material-symbols-outlined" style="font-size: 18px">close</span>
+          </button>
+        </div>
+        <form id="add-user-form" style="display: flex; flex-direction: column; gap: 12px">
+          <label class="field-group">
+            <span class="field-label">Full Name</span>
+            <input id="new-user-name" type="text" required placeholder="e.g. Rajesh Kulkarni" class="field-control" />
+          </label>
+          <label class="field-group">
+            <span class="field-label">Corporate Email (Verified Identity)</span>
+            <input id="new-user-email" type="email" required placeholder="e.g. rajesh.kulkarni@daikinindia.com" class="field-control" />
+          </label>
+          <label class="field-group">
+            <span class="field-label">Role</span>
+            <select id="new-user-role" class="field-control">
+              <option value="Branch Manager">Branch Manager</option>
+              <option value="Regional Head">Regional Head</option>
+              <option value="Category Head">Category Head</option>
+              <option value="Administrator">Administrator</option>
+            </select>
+          </label>
+          <label class="field-group">
+            <span class="field-label">Authorised Scope</span>
+            <input id="new-user-scope" type="text" required placeholder="e.g. Pune Branch" class="field-control" />
+          </label>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px">
+            <button type="button" id="cancel-add-user" class="btn btn-secondary">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save User</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      'use strict';
+
+      /* ==========================================================================
+         1. APPS SCRIPT API CONFIGURATION & JSONP TRANSPORT (PHASE 1)
+         ========================================================================== */
+      const API_URL =
+        'https://script.google.com/macros/s/AKfycbwsBs7puRLHXslTUhGr78HnnmkjFCwsg3F4K9K8bxnWpGW-3yT7prdOgSNA3foUWgUDIg/exec';
+
+      const API_TIMEOUT_MS = 20000;
+
+      const API_ACTIONS = Object.freeze({
+        ping: 'ping',
+        getBootstrap: 'getBootstrap',
+        getDashboardData: 'getDashboardData',
+        getDealerList: 'getDealerList',
+        getDealerProfile: 'getDealerProfile',
+        getBranchAnalysis: 'getBranchAnalysis',
+        getCategoryAnalysis: 'getCategoryAnalysis',
+        getMonthlySales: 'getMonthlySales',
+        getDataQualityReport: 'getDataQualityReport',
+        getUserAccess: 'getUserAccess', // Admin only
+      });
+
+      const FORBIDDEN_CREDENTIAL_PARAMS = new Set([
+        'email',
+        'useremail',
+        'role',
+        'userrole',
+        'password',
+        'token',
+        'auth',
+      ]);
+
+      let jsonpSeq = 0;
+
+      function jsonpRequest(action, params = {}, timeoutMs = API_TIMEOUT_MS) {
+        return new Promise((resolve, reject) => {
+          if (!Object.values(API_ACTIONS).includes(action)) {
+            reject(new Error(`Unsupported API action requested: "${action}"`));
+            return;
+          }
+
+          const callbackName = `__daikinJsonpCb_${Date.now()}_${++jsonpSeq}`;
+          const script = document.createElement('script');
+          script.async = true;
+
+          let settled = false;
+          let timeoutId = null;
+
+          const cleanup = () => {
+            if (timeoutId !== null) {
+              clearTimeout(timeoutId);
+              timeoutId = null;
+            }
+            script.onerror = null;
+            script.onload = null;
+            if (script.parentNode) {
+              script.parentNode.removeChild(script);
+            }
+            try {
+              delete window[callbackName];
+            } catch (_err) {
+              window[callbackName] = undefined;
+            }
+          };
+
+          window[callbackName] = (payload) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            resolve(payload);
+          };
+
+          timeoutId = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(
+              new Error(
+                `Apps Script request timed out after ${Math.round(timeoutMs / 1000)} seconds (?action=${action}). Please verify your network connection and Google session.`
+              )
+            );
+          }, timeoutMs);
+
+          script.onerror = () => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            reject(
+              new Error(
+                `Unable to load JSONP response for ?action=${action}. Verify the Apps Script Web App deployment and sign into your authorised Google account in this browser.`
+              )
+            );
+          };
+
+          let requestUrl;
+          try {
+            requestUrl = new URL(API_URL);
+          } catch (_urlErr) {
+            cleanup();
+            reject(new Error('Configured API_URL is invalid.'));
+            return;
+          }
+
+          requestUrl.searchParams.set('action', action);
+          requestUrl.searchParams.set('callback', callbackName);
+          requestUrl.searchParams.set('_ts', String(Date.now()));
+
+          if (params && typeof params === 'object') {
+            Object.entries(params).forEach(([key, value]) => {
+              if (FORBIDDEN_CREDENTIAL_PARAMS.has(String(key).toLowerCase())) return;
+              if (value === undefined || value === null || value === '' || value === 'ALL') return;
+              requestUrl.searchParams.set(key, String(value));
+            });
+          }
+
+          script.src = requestUrl.toString();
+          (document.head || document.body || document.documentElement).appendChild(script);
+        });
+      }
+
+      /* ==========================================================================
+         2. RESPONSE VALIDATION, NORMALIZATION & RBAC HELPERS (PHASE 2)
+         ========================================================================== */
+      const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const FY_MONTH_ORDER = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      const UNRESTRICTED_SENTINELS = new Set([
+        'ALL',
+        '*',
+        'ALL ZONES',
+        'ALL BRANCHES',
+        'ALL REGIONS',
+        'ALL CITIES',
+        'ALL DISTRICTS',
+        'ALL CATEGORIES',
+        'ALL SCHEMES',
+        'ALL TIERS',
+        'ALL DSP',
+        'UNRESTRICTED',
+      ]);
+
+      function toArray(val) {
+        const clean = (items) =>
+          items
+            .map((v) => String(v ?? '').trim())
+            .filter((s) => s !== '' && !UNRESTRICTED_SENTINELS.has(s.toUpperCase()));
+        if (Array.isArray(val)) return clean(val);
+        if (typeof val === 'string') {
+          const trimmed = val.trim();
+          if (!trimmed || UNRESTRICTED_SENTINELS.has(trimmed.toUpperCase())) return [];
+          return clean(trimmed.split(','));
+        }
+        return [];
+      }
+
+      function isFailurePayload(res) {
+        if (!res || typeof res !== 'object') return true;
+        if (res.ok === false || res.success === false) return true;
+        if (res.authenticated === false || res.authorized === false || res.authorised === false || res.accessDenied === true) {
+          return true;
+        }
+        if (typeof res.status === 'string') {
+          const st = res.status.trim().toLowerCase();
+          if (['error', 'fail', 'failed', 'denied', 'unauthorized', 'unauthenticated', 'forbidden'].includes(st)) {
+            return true;
+          }
+        }
+        if (res.error && res.ok !== true && res.success !== true) return true;
+        return false;
+      }
+
+      function extractErrorMessage(res, fallback) {
+        if (!res || typeof res !== 'object') return fallback;
+        if (res.error && typeof res.error === 'object' && res.error.message) return String(res.error.message);
+        if (typeof res.error === 'string' && res.error.trim()) return res.error.trim();
+        if (typeof res.message === 'string' && res.message.trim()) return res.message.trim();
+        if (typeof res.reason === 'string' && res.reason.trim()) return res.reason.trim();
+        if (typeof res.detail === 'string' && res.detail.trim()) return res.detail.trim();
+        return fallback;
+      }
+
+      function isAuthFailurePayload(res) {
+        if (!res || typeof res !== 'object') return false;
+        if (res.authenticated === false || res.authorized === false || res.authorised === false || res.accessDenied === true) {
+          return true;
+        }
+        const code = String(res.code || res.errorCode || res.error?.code || '').toUpperCase();
+        if (
+          [
+            'ACCESS_DENIED',
+            'UNAUTHORIZED',
+            'UNAUTHENTICATED',
+            'FORBIDDEN',
+            'USER_NOT_FOUND',
+            'INACTIVE_USER',
+            'NO_ACCESS',
+          ].includes(code)
+        ) {
+          return true;
+        }
+        const msg = extractErrorMessage(res, '');
+        return /access\s*denied|unauthori[sz]ed|unauthenticated|forbidden|not\s*authori[sz]ed|no\s*access|user\s*not\s*found|inactive\s*user|user_access/i.test(
+          msg
+        );
+      }
+
+      function normalizeRoleKey(rawRole) {
+        const s = String(rawRole || '')
+          .trim()
+          .toLowerCase();
+        if (!s) return null;
+        if (s === 'admin' || s === 'administrator' || s === 'super_admin' || s === 'superadmin') return 'admin';
+        if (s === 'regional' || s === 'regional head' || s === 'regional_head' || s === 'rh') return 'regional';
+        if (s === 'bm' || s === 'branch' || s === 'branch manager' || s === 'branch_manager') return 'branch';
+        if (s === 'category' || s === 'category head' || s === 'category_head' || s === 'ch') return 'category';
+        return null;
+      }
+
+      const ROLE_DISPLAY_LABELS = Object.freeze({
+        admin: 'Administrator',
+        regional: 'Regional Head',
+        branch: 'Branch Manager',
+        category: 'Category Head',
+      });
+
+      const ALL_ROUTES = [
+        'executive',
+        'dealer-performance',
+        'branch-performance',
+        'category-analysis',
+        'monthly-sales',
+        'dealer-ranking',
+        'dealer-profile',
+        'data-quality',
+        'user-management',
+      ];
+
+      function normalizeModuleKey(rawMod) {
+        const k = String(rawMod || '')
+          .trim()
+          .toLowerCase()
+          .replace(/[_\s]+/g, '-');
+        const aliases = {
+          exec: 'executive',
+          dashboard: 'executive',
+          'executive-dashboard': 'executive',
+          dealers: 'dealer-performance',
+          'dealer-list': 'dealer-performance',
+          branches: 'branch-performance',
+          'branch-analysis': 'branch-performance',
+          categories: 'category-analysis',
+          monthly: 'monthly-sales',
+          'monthly-sales-analysis': 'monthly-sales',
+          ranking: 'dealer-ranking',
+          profile: 'dealer-profile',
+          quality: 'data-quality',
+          'data-quality-report': 'data-quality',
+          users: 'user-management',
+          'user-access': 'user-management',
+        };
+        const resolved = aliases[k] || k;
+        return ALL_ROUTES.includes(resolved) ? resolved : null;
+      }
+
+      function computeAllowedModules(roleKey, serverModules, authorisedFilters) {
+        if (Array.isArray(serverModules) && serverModules.length > 0) {
+          const normalized = serverModules.map(normalizeModuleKey).filter(Boolean);
+          // Defense-in-depth: never expose User_Access navigation to non-admin users
+          const filtered = roleKey === 'admin' ? normalized : normalized.filter((m) => m !== 'user-management');
+          if (filtered.length > 0) return Array.from(new Set(filtered));
+        }
+
+        if (roleKey === 'admin') {
+          return [...ALL_ROUTES];
+        }
+        if (roleKey === 'regional') {
+          return [
+            'executive',
+            'dealer-performance',
+            'branch-performance',
+            'category-analysis',
+            'monthly-sales',
+            'dealer-ranking',
+            'dealer-profile',
+            'data-quality',
+          ];
+        }
+        if (roleKey === 'branch') {
+          const branchCount = (authorisedFilters?.branch || []).length;
+          const base = [
+            'executive',
+            'dealer-performance',
+            'category-analysis',
+            'monthly-sales',
+            'dealer-ranking',
+            'dealer-profile',
+            'data-quality',
+          ];
+          if (branchCount > 1) base.splice(2, 0, 'branch-performance');
+          return base;
+        }
+        if (roleKey === 'category') {
+          return [
+            'executive',
+            'dealer-performance',
+            'category-analysis',
+            'monthly-sales',
+            'dealer-ranking',
+            'dealer-profile',
+          ];
+        }
+        return ['executive'];
+      }
+
+      function normalizeAuthorisedFilters(rawScope, userObj) {
+        const src = rawScope && typeof rawScope === 'object' ? rawScope : {};
+        const pick = (...keys) => {
+          for (const k of keys) {
+            if (src[k] !== undefined && src[k] !== null) {
+              const arr = toArray(src[k]);
+              if (arr.length > 0) return arr;
+            }
+          }
+          return [];
+        };
+
+        const branchFromUser = toArray(userObj?.branch || userObj?.branches || userObj?.assignedBranch);
+        const zoneFromUser = toArray(userObj?.zone || userObj?.zones || userObj?.assignedZone);
+        const regionFromUser = toArray(userObj?.branchRegion || userObj?.region || userObj?.regions);
+        const cat1FromUser = toArray(userObj?.dealerCategory1 || userObj?.cat1 || userObj?.category);
+
+        const branch = pick('branch', 'branches', 'Branch', 'Branches');
+        const zone = pick('zone', 'zones', 'Zone', 'Zones');
+        const region = pick('branchRegion', 'branch_region', 'Branch_Region', 'region', 'regions', 'Region');
+        const city = pick('city', 'cities', 'City');
+        const district = pick('district', 'districts', 'District');
+        const cat1 = pick('dealerCategory1', 'dealer_category_1', 'cat1', 'category1', 'Dealer Category 1', 'category');
+        const cat2 = pick('dealerCategory2', 'dealer_category_2', 'cat2', 'category2', 'Dealer Category 2');
+        const scheme = pick('raSchemeCategory', 'ra_scheme_category', 'raScheme', 'scheme', 'RA Scheme Category');
+        const sa = pick('saCategory', 'sa_category', 'sa', 'SA Category');
+        const tier = pick('tierCategory', 'tier_category', 'tier', 'Tier Category');
+        const dsp = pick('dsp', 'DSP');
+
+        return {
+          zone: zone.length > 0 ? zone : zoneFromUser,
+          branch: branch.length > 0 ? branch : branchFromUser,
+          region: region.length > 0 ? region : regionFromUser,
+          city,
+          district,
+          cat1: cat1.length > 0 ? cat1 : cat1FromUser,
+          cat2,
+          scheme,
+          sa,
+          tier,
+          dsp,
+        };
+      }
+
+      function formatAuthorisedFiltersSummary(authFilters) {
+        const parts = [];
+        const labels = [
+          ['zone', 'Zone'],
+          ['branch', 'Branch'],
+          ['region', 'Region'],
+          ['city', 'City'],
+          ['district', 'District'],
+          ['cat1', 'Cat 1'],
+          ['cat2', 'Cat 2'],
+          ['scheme', 'RA Scheme'],
+          ['sa', 'SA Cat'],
+          ['tier', 'Tier'],
+          ['dsp', 'DSP'],
+        ];
+        labels.forEach(([key, label]) => {
+          const vals = authFilters[key];
+          if (Array.isArray(vals) && vals.length > 0) {
+            parts.push(`${label}: ${vals.join(', ')}`);
+          }
+        });
+        return parts.length > 0 ? parts.join(' · ') : 'All Zones, Branches & Categories';
+      }
+
+      function parseDateHeaderEntry(entry) {
+        if (!entry) return null;
+        if (typeof entry === 'object' && entry.year && entry.monthIndex !== undefined) {
+          const m = Number(entry.monthIndex);
+          const y = Number(entry.year);
+          const fyStart = m >= 3 ? y : y - 1;
+          const fyEndShort = String((fyStart + 1) % 100).padStart(2, '0');
+          return {
+            key: entry.key || `${MONTH_NAMES[m]} ${y}`,
+            monthLabel: MONTH_NAMES[m],
+            year: y,
+            monthIndex: m,
+            fyKey: entry.fyKey || `FY${String(fyStart).slice(-2)}-${fyEndShort}`,
+            fyLabel: entry.fyLabel || `FY ${fyStart}–${fyEndShort}`,
+            fyMonthPos: m >= 3 ? m - 3 : m + 9,
+          };
+        }
+
+        const str = String(typeof entry === 'object' ? entry.key || entry.label || entry.header || '' : entry).trim();
+        if (!str) return null;
+
+        // Match "Apr 2021", "Apr-2021", "Apr-21", "2021-04", "04/2021"
+        let monthIdx = -1;
+        let yearNum = NaN;
+
+        const textMatch = str.match(/^([A-Za-z]{3,9})[\s\-_]+(\d{2,4})$/);
+        if (textMatch) {
+          const mPrefix = textMatch[1].slice(0, 3).toLowerCase();
+          monthIdx = MONTH_NAMES.findIndex((m) => m.toLowerCase() === mPrefix);
+          const rawY = Number(textMatch[2]);
+          yearNum = textMatch[2].length === 2 ? 2000 + rawY : rawY;
+        } else {
+          const isoMatch = str.match(/^(\d{4})[\-\/](\d{1,2})/);
+          if (isoMatch) {
+            yearNum = Number(isoMatch[1]);
+            monthIdx = Number(isoMatch[2]) - 1;
+          }
+        }
+
+        if (monthIdx < 0 || monthIdx > 11 || Number.isNaN(yearNum)) return null;
+        const fyStart = monthIdx >= 3 ? yearNum : yearNum - 1;
+        const fyEndShort = String((fyStart + 1) % 100).padStart(2, '0');
+        return {
+          key: str,
+          monthLabel: MONTH_NAMES[monthIdx],
+          year: yearNum,
+          monthIndex: monthIdx,
+          fyKey: `FY${String(fyStart).slice(-2)}-${fyEndShort}`,
+          fyLabel: `FY ${fyStart}–${fyEndShort}`,
+          fyMonthPos: monthIdx >= 3 ? monthIdx - 3 : monthIdx + 9,
+        };
+      }
+
+      function normalizeBootstrapResponse(raw) {
+        if (isFailurePayload(raw)) {
+          const msg = extractErrorMessage(raw, 'Authentication or authorization failed.');
+          const err = new Error(msg);
+          err.isAuthDenied = isAuthFailurePayload(raw);
+          err.serverPayload = raw;
+          throw err;
+        }
+
+        const d = raw.data && typeof raw.data === 'object' ? raw.data : raw.bootstrap && typeof raw.bootstrap === 'object' ? raw.bootstrap : raw;
+        const userRaw = d.user || d.profile || d.currentUser || d.session || {};
+        const roleRaw = userRaw.role || d.role || userRaw.userRole || '';
+        const roleKey = normalizeRoleKey(roleRaw);
+        const userName = String(userRaw.name || userRaw.fullName || d.userName || userRaw.email || d.email || '').trim();
+
+        if (!roleKey || !userName) {
+          const err = new Error(
+            'Access Denied: Server did not confirm a valid authorised user identity and role from User_Access.'
+          );
+          err.isAuthDenied = true;
+          err.serverPayload = raw;
+          throw err;
+        }
+
+        const authorisedFilters = normalizeAuthorisedFilters(
+          d.authorisedFilters || d.authorizedFilters || d.scopeFilters || userRaw.authorisedFilters || userRaw.authorizedFilters || userRaw.scope || d.scope,
+          userRaw
+        );
+
+        const serverModules =
+          d.allowedModules || d.modules || d.permissions?.modules || userRaw.allowedModules || null;
+        const allowedModules = computeAllowedModules(roleKey, serverModules, authorisedFilters);
+
+        const rawFilters = d.filterOptions || d.filters || d.dropdowns || d.options || d.masterFilters || {};
+        const rawMonthHeaders = d.monthHeaders || d.monthsHeaders || rawFilters.monthHeaders || [];
+        const parsedMonths = Array.isArray(rawMonthHeaders) ? rawMonthHeaders.map(parseDateHeaderEntry).filter(Boolean) : [];
+
+        return {
+          user: {
+            name: userName,
+            email: String(userRaw.email || d.email || '').trim(),
+            roleLabel: String(roleRaw || ROLE_DISPLAY_LABELS[roleKey]).trim(),
+            roleKey,
+            branch:
+              String(
+                userRaw.branch ||
+                  (authorisedFilters.branch.length > 0 ? authorisedFilters.branch.join(', ') : '') ||
+                  (authorisedFilters.zone.length > 0 ? `${authorisedFilters.zone.join(', ')} Zone` : 'All Branches')
+              ).trim(),
+            zone: String(userRaw.zone || authorisedFilters.zone.join(', ') || 'All Zones').trim(),
+          },
+          authorisedFilters,
+          allowedModules,
+          filterOptions: rawFilters,
+          monthHeaders: parsedMonths,
+          financialYearsRaw: d.financialYears || rawFilters.financialYears || d.fyList || [],
+          monthsRaw: rawFilters.months || d.months || [],
+          dealerCount: typeof d.dealerCount === 'number' ? d.dealerCount : typeof d.totalDealers === 'number' ? d.totalDealers : null,
+          dateRangeLabel: d.dateRangeLabel || d.dataRange || '',
+          lastUpdated: d.lastUpdated || d.updatedAt || '',
+        };
+      }
+
+      /* ==========================================================================
+         3. APPLICATION STATE & ROUTE METADATA
+         ========================================================================== */
+      const STATE = {
+        route: 'executive',
+        auth: {
+          pingOk: false,
+          pingLatencyMs: null,
+          authenticated: false,
+          accessDenied: false,
+          errorMessage: '',
+          name: '',
+          email: '',
+          roleLabel: '',
+          roleKey: null,
+          branch: '',
+          zone: '',
+          authorisedFilters: {},
+          allowedModules: [],
+        },
+        bootstrapMeta: {
+          dealerCount: null,
+          monthHeaders: [],
+          financialYears: [],
+          months: [],
+          filterOptions: {},
+          dateRangeLabel: '',
+          lastUpdated: '',
+        },
+        filters: {
+          fy: 'ALL',
+          month: 'ALL',
+          zone: 'ALL',
+          branch: 'ALL',
+          tier: 'ALL',
+          dsp: 'ALL',
+          region: 'ALL',
+          city: 'ALL',
+          district: 'ALL',
+          dealer: 'ALL',
+          cat1: 'ALL',
+          cat2: 'ALL',
+          scheme: 'ALL',
+          sa: 'ALL',
+        },
+        lockedFilterKeys: new Set(),
+        execRankingTab: 'top10',
+        fullRankingMode: 'top10',
+        dp: {
+          search: '',
+          branch: 'ALL',
+          cat1: 'ALL',
+          tier: 'ALL',
+          dsp: 'ALL',
+          sortKey: 'periodSales',
+          sortDir: -1,
+          page: 1,
+          perPage: 8,
+        },
+        selectedDealerCode: '',
+        dqFilter: 'ALL',
+        charts: {},
+      };
+
+      const ROUTE_META = {
+        executive: {
+          title: 'Executive Dashboard',
+          subtitle: 'Room Air Conditioning · Dealer Sales Performance (Apr 2021 onwards)',
+          showGlobalFilters: true,
+        },
+        'dealer-performance': {
+          title: 'Dealer Performance',
+          subtitle: 'Granular dealer-wise Room AC sales directory with search, sorting & category filters',
+          showGlobalFilters: false,
+        },
+        'branch-performance': {
+          title: 'Branch Performance',
+          subtitle: 'Branch-wise comparative Room AC sales & YoY performance',
+          showGlobalFilters: true,
+        },
+        'category-analysis': {
+          title: 'Category Analysis',
+          subtitle: 'Breakdown across Dealer Category 1 & 2, RA Scheme, SA Category, Tier & DSP Status',
+          showGlobalFilters: true,
+        },
+        'monthly-sales': {
+          title: 'Monthly Sales Analysis',
+          subtitle: 'Dynamic monthly sales trajectory & comparable YoY variance',
+          showGlobalFilters: true,
+        },
+        'dealer-ranking': {
+          title: 'Dealer Ranking',
+          subtitle: 'Top, bottom (including negative returns) & full dealer network leaderboard',
+          showGlobalFilters: true,
+        },
+        'dealer-profile': {
+          title: 'Dealer Profile',
+          subtitle: 'Master information, April 2021+ monthly history, YoY growth & DSP status',
+          showGlobalFilters: false,
+        },
+        'data-quality': {
+          title: 'Data Quality',
+          subtitle: 'Automated anomaly audit · Dealer Code enforced as unique primary identifier',
+          showGlobalFilters: false,
+        },
+        'user-management': {
+          title: 'User Management',
+          subtitle: 'Role-based access control for Administrator, Regional Head, Branch Manager & Category Head',
+          showGlobalFilters: false,
+        },
+      };
+
+      /* ==========================================================================
+         4. CHART.JS HELPER (MEMORY-SAFE)
+         ========================================================================== */
+      function renderChart(canvasId, config) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || typeof Chart === 'undefined') return;
+        if (STATE.charts[canvasId]) {
+          STATE.charts[canvasId].destroy();
+        }
+        STATE.charts[canvasId] = new Chart(canvas.getContext('2d'), config);
+      }
+
+      const BASE_FONT = { family: 'Commissioner, sans-serif', size: 11 };
+
+      /* ==========================================================================
+         5. DYNAMIC BOOTSTRAP FILTER POPULATION & RBAC UI ENFORCEMENT
+         ========================================================================== */
+      function normalizeSelectOption(item) {
+        if (item === null || item === undefined) return null;
+        if (typeof item === 'string' || typeof item === 'number') {
+          const v = String(item).trim();
+          return v ? { value: v, label: v } : null;
+        }
+        if (typeof item === 'object') {
+          const val = String(item.value ?? item.code ?? item.dealerCode ?? item.id ?? item.fyKey ?? item.key ?? item.label ?? item.name ?? '').trim();
+          const code = item.code || item.dealerCode;
+          const name = item.name || item.dealerName || item.dealer;
+          const label = code && name ? `${code} · ${name}` : String(item.label ?? item.displayLabel ?? item.name ?? val).trim();
+          return val ? { value: val, label: label || val } : null;
+        }
+        return null;
+      }
+
+      function populateSelect(id, options, defaultLabel) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        const normalized = (Array.isArray(options) ? options : []).map(normalizeSelectOption).filter(Boolean);
+        el.innerHTML =
+          (defaultLabel ? `<option value="ALL">${escapeHtml(defaultLabel)}</option>` : '') +
+          normalized
+            .map((opt) => `<option value="${escapeHtml(opt.value)}">${escapeHtml(opt.label)}</option>`)
+            .join('');
+        if (Array.from(el.options).some((o) => o.value === prev)) {
+          el.value = prev;
+        } else if (el.options.length > 0) {
+          el.value = el.options[0].value;
+        }
+      }
+
+      function pickFilterList(filterObj, ...candidateKeys) {
+        if (!filterObj || typeof filterObj !== 'object') return [];
+        for (const k of candidateKeys) {
+          if (Array.isArray(filterObj[k]) && filterObj[k].length > 0) {
+            return filterObj[k];
+          }
+        }
+        return [];
+      }
+
+      function deriveFinancialYearsFromMonthHeaders(headers) {
+        const map = new Map();
+        headers.forEach((h) => {
+          if (!map.has(h.fyKey)) {
+            map.set(h.fyKey, { value: h.fyKey, label: h.fyLabel, months: [] });
+          }
+          map.get(h.fyKey).months.push(h);
+        });
+        return Array.from(map.values())
+          .reverse()
+          .map((fy, idx) => {
+            if (idx === 0 && fy.months.length < 12 && fy.months.length > 0) {
+              return {
+                value: fy.value,
+                label: `${fy.label} (YTD Apr–${fy.months[fy.months.length - 1].monthLabel})`,
+              };
+            }
+            return { value: fy.value, label: fy.label };
+          });
+      }
+
+      function populateBootstrapFilters(bootstrap) {
+        const fo = bootstrap.filterOptions || {};
+        const authF = bootstrap.authorisedFilters || {};
+        STATE.lockedFilterKeys = new Set();
+
+        // 1. Financial Year
+        let fyOptions = pickFilterList(fo, 'financialYears', 'fys', 'fy', 'years');
+        if (fyOptions.length === 0 && Array.isArray(bootstrap.financialYearsRaw) && bootstrap.financialYearsRaw.length > 0) {
+          fyOptions = bootstrap.financialYearsRaw;
+        }
+        if (fyOptions.length === 0 && bootstrap.monthHeaders.length > 0) {
+          fyOptions = deriveFinancialYearsFromMonthHeaders(bootstrap.monthHeaders);
+        }
+        STATE.bootstrapMeta.financialYears = fyOptions;
+        populateSelect('filter-fy', fyOptions, fyOptions.length > 0 ? null : 'Financial Years (from API)');
+        const fyEl = document.getElementById('filter-fy');
+        STATE.filters.fy = fyEl.value || 'ALL';
+
+        // 2. Month
+        let monthOptions = pickFilterList(fo, 'months', 'month', 'periods');
+        if (monthOptions.length === 0 && Array.isArray(bootstrap.monthsRaw) && bootstrap.monthsRaw.length > 0) {
+          monthOptions = bootstrap.monthsRaw;
+        }
+        if (monthOptions.length === 0) {
+          monthOptions = [
+            { value: 'Q1', label: 'Q1 (Apr–Jun)' },
+            { value: 'Q2', label: 'Q2 (Jul–Sep)' },
+            { value: 'Q3', label: 'Q3 (Oct–Dec)' },
+            { value: 'Q4', label: 'Q4 (Jan–Mar)' },
+            ...FY_MONTH_ORDER.map((m) => ({ value: m, label: m })),
+          ];
+        }
+        STATE.bootstrapMeta.months = monthOptions;
+        populateSelect('filter-month', monthOptions, 'All Months (Apr–Mar)');
+
+        // Helper for the remaining 12 global dimensions (respecting authorisedFilters)
+        const bindDimension = (elementId, stateKey, defaultLabel, optionKeys, authKey) => {
+          const el = document.getElementById(elementId);
+          if (!el) return;
+          let list = pickFilterList(fo, ...optionKeys);
+          const allowed = authKey && Array.isArray(authF[authKey]) ? authF[authKey] : [];
+
+          if (allowed.length === 1) {
+            // Single-value server authorisation constraint: scope and lock UI control
+            list = [allowed[0]];
+            populateSelect(elementId, list, null);
+            el.value = allowed[0];
+            el.disabled = true;
+            STATE.filters[stateKey] = allowed[0];
+            STATE.lockedFilterKeys.add(stateKey);
+          } else if (allowed.length > 1) {
+            const allowedSet = new Set(allowed.map((x) => x.toLowerCase()));
+            const narrowed = list.filter((item) => {
+              const norm = normalizeSelectOption(item);
+              return norm && allowedSet.has(norm.value.toLowerCase());
+            });
+            populateSelect(elementId, narrowed.length > 0 ? narrowed : allowed, defaultLabel);
+            el.disabled = false;
+            STATE.filters[stateKey] = 'ALL';
+          } else {
+            populateSelect(elementId, list, defaultLabel);
+            el.disabled = false;
+            STATE.filters[stateKey] = 'ALL';
+          }
+        };
+
+        bindDimension('filter-zone', 'zone', 'All Zones', ['zones', 'zone', 'Zone'], 'zone');
+        bindDimension('filter-branch', 'branch', 'All Branches', ['branches', 'branch', 'Branch'], 'branch');
+        bindDimension('filter-region', 'region', 'All Regions', ['branchRegions', 'branch_regions', 'regions', 'region', 'Branch_Region'], 'region');
+        bindDimension('filter-city', 'city', 'All Cities', ['cities', 'city', 'City'], 'city');
+        bindDimension('filter-district', 'district', 'All Districts', ['districts', 'district', 'District'], 'district');
+        bindDimension('filter-dealer', 'dealer', 'All Dealers', ['dealers', 'dealerList', 'dealer', 'Dealer'], null);
+        bindDimension('filter-cat1', 'cat1', 'All Category 1', ['dealerCategory1', 'dealerCategories1', 'cat1', 'category1', 'Dealer Category 1'], 'cat1');
+        bindDimension('filter-cat2', 'cat2', 'All Category 2', ['dealerCategory2', 'dealerCategories2', 'cat2', 'category2', 'Dealer Category 2'], 'cat2');
+        bindDimension('filter-scheme', 'scheme', 'All RA Schemes', ['raSchemeCategories', 'raSchemes', 'schemes', 'scheme', 'RA Scheme Category'], 'scheme');
+        bindDimension('filter-sa', 'sa', 'All SA Categories', ['saCategories', 'sa', 'SA Category'], 'sa');
+        bindDimension('filter-tier', 'tier', 'All Tiers', ['tierCategories', 'tiers', 'tier', 'Tier Category'], 'tier');
+        bindDimension('filter-dsp', 'dsp', 'All DSP Status', ['dspStatuses', 'dsp', 'dsps', 'DSP'], 'dsp');
+
+        // Also sync Dealer Performance secondary filters & Profile Dealer picker from bootstrap
+        const branchList = authF.branch?.length === 1 ? [authF.branch[0]] : pickFilterList(fo, 'branches', 'branch', 'Branch');
+        populateSelect('dp-branch', branchList, authF.branch?.length === 1 ? null : 'All Branches');
+        const dpBranchEl = document.getElementById('dp-branch');
+        if (authF.branch?.length === 1) {
+          dpBranchEl.value = authF.branch[0];
+          dpBranchEl.disabled = true;
+          STATE.dp.branch = authF.branch[0];
+        } else {
+          dpBranchEl.disabled = false;
+        }
+
+        populateSelect('dp-cat1', pickFilterList(fo, 'dealerCategory1', 'cat1', 'Dealer Category 1'), 'All Category 1');
+        populateSelect('dp-tier', pickFilterList(fo, 'tierCategories', 'tiers', 'tier', 'Tier Category'), 'All Tiers');
+        populateSelect('dp-dsp', pickFilterList(fo, 'dspStatuses', 'dsp', 'DSP'), 'All DSP');
+
+        const dealerList = pickFilterList(fo, 'dealers', 'dealerList', 'dealer', 'Dealer');
+        populateSelect('profile-dealer-select', dealerList, dealerList.length > 0 ? null : 'Select Dealer (Loads in Phase 4/5)');
+      }
+
+      function applyAuthenticatedUI(bootstrap) {
+        const { user, authorisedFilters, allowedModules } = bootstrap;
+
+        // Header User Identity Display
+        document.getElementById('auth-user-name').textContent = user.name;
+        document.getElementById('auth-user-sub').textContent = `${user.roleLabel} · ${user.branch}`;
+        document.getElementById('auth-user-box').classList.remove('hidden');
+
+        // Header Connection Badge
+        const badge = document.getElementById('header-status-badge');
+        badge.className = 'badge badge-success';
+        document.getElementById('header-status-icon').textContent = 'cloud_done';
+        document.getElementById('header-status-text').textContent = 'API Connected · Live Auth';
+
+        // Scope Banner (Always displays authenticated user's name, role, branch & authorised filters)
+        const scopeSummary = formatAuthorisedFiltersSummary(authorisedFilters);
+        const banner = document.getElementById('role-banner');
+        banner.classList.remove('hidden');
+        document.getElementById('role-banner-text').textContent =
+          `Authenticated: ${user.name} (${user.roleLabel}) · Branch: ${user.branch} · Authorised Filters: ${scopeSummary}`;
+        document.getElementById('role-banner-meta').textContent =
+          STATE.auth.pingLatencyMs !== null
+            ? `Ping ${STATE.auth.pingLatencyMs} ms · Server Auth`
+            : 'Server-Verified Session';
+
+        // Sidebar Footer Range Label
+        const rangeText =
+          bootstrap.dateRangeLabel ||
+          (bootstrap.monthHeaders.length >= 2
+            ? `${bootstrap.monthHeaders[0].key} – ${bootstrap.monthHeaders[bootstrap.monthHeaders.length - 1].key}`
+            : 'Apr 2021 onwards');
+        document.getElementById('sidebar-range-label').textContent = `${rangeText} · Live API`;
+
+        // Role-Based Sidebar Navigation Visibility (UX convenience only; backend enforces security)
+        const allowedSet = new Set(allowedModules);
+        document.querySelectorAll('#sidebar-nav .nav-item').forEach((btn) => {
+          const route = btn.getAttribute('data-route');
+          const permitted = allowedSet.has(route) && (route !== 'user-management' || user.roleKey === 'admin');
+          btn.classList.toggle('hidden', !permitted);
+        });
+
+        // Hide divider above Data Quality / User Management if both are hidden
+        const navDivider = document.querySelector('#sidebar-nav .nav-divider');
+        if (navDivider) {
+          const showAdminSection = allowedSet.has('data-quality') || (user.roleKey === 'admin' && allowedSet.has('user-management'));
+          navDivider.classList.toggle('hidden', !showAdminSection);
+        }
+
+        const dqBadge = document.getElementById('sidebar-dq-count');
+        if (dqBadge) dqBadge.textContent = '–';
+
+        // Phase 2 Live Summary on Executive View
+        const phaseSummary = document.getElementById('phase2-live-summary');
+        if (phaseSummary) {
+          phaseSummary.textContent = `Signed in as ${user.name} (${user.roleLabel}, ${user.branch}). Authorised Filters: ${scopeSummary}.`;
+        }
+
+        if (!allowedSet.has(STATE.route)) {
+          STATE.route = allowedModules[0] || 'executive';
+        }
+      }
+
+      function updateMoreFiltersCount() {
+        const secondaryKeys = ['region', 'city', 'district', 'dealer', 'cat1', 'cat2', 'scheme', 'sa'];
+        const activeCount = secondaryKeys.filter((k) => STATE.filters[k] !== 'ALL').length;
+        const lbl = document.getElementById('more-filters-label');
+        if (lbl) lbl.textContent = activeCount > 0 ? `More Filters (${activeCount} active)` : 'More Filters (8)';
+      }
+
+      /* ==========================================================================
+         6. PHASE 1 & 2 VIEW RENDERERS (ZERO SAMPLE DATA AFTER LIVE INTEGRATION)
+         ========================================================================== */
+      function setPendingMessageTable(tbodyId, colSpan, message) {
+        const tbody = document.getElementById(tbodyId);
+        if (!tbody) return;
+        tbody.innerHTML = `<tr><td colspan="${colSpan}"><div class="state-box"><p>${escapeHtml(message)}</p></div></td></tr>`;
+      }
+
+      function renderExecutiveDashboard() {
+        const fyEl = document.getElementById('filter-fy');
+        const fyLabel = fyEl?.options[fyEl.selectedIndex]?.textContent || 'Selected Period';
+
+        document.getElementById('kpi-total-sales').textContent = '—';
+        document.getElementById('kpi-period-caption').textContent = `${fyLabel} · Phase 3 (getDashboardData)`;
+        document.getElementById('kpi-dealer-count').textContent =
+          STATE.bootstrapMeta.dealerCount !== null
+            ? STATE.bootstrapMeta.dealerCount.toLocaleString('en-IN')
+            : '—';
+        document.getElementById('kpi-network-caption').textContent =
+          STATE.auth.authorisedFilters?.branch?.length > 0
+            ? `${STATE.auth.authorisedFilters.branch.join(', ')} Scope`
+            : 'Server-Authorised Scope';
+        document.getElementById('kpi-active-dealers').textContent = '—';
+        document.getElementById('kpi-active-rate').textContent = 'Awaiting Phase 3 live aggregation';
+        document.getElementById('kpi-avg-sales').textContent = '—';
+
+        const yoyEl = document.getElementById('kpi-yoy-value');
+        const yoyBadge = document.getElementById('kpi-yoy-badge');
+        yoyEl.textContent = '—';
+        yoyEl.className = 'kpi-value tabular-nums';
+        yoyBadge.textContent = 'Phase 3';
+        yoyBadge.className = 'badge badge-neutral tabular-nums';
+
+        renderChart('exec-monthly-chart', {
+          type: 'line',
+          data: { labels: FY_MONTH_ORDER, datasets: [] },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750' } },
+              y: { beginAtZero: true, grid: { color: '#E2E8F0' }, ticks: { font: BASE_FONT, color: '#434750' } },
+            },
+          },
+        });
+
+        renderChart('exec-fy-chart', {
+          type: 'bar',
+          data: { labels: [], datasets: [] },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+          },
+        });
+
+        document.getElementById('exec-branch-contrib').innerHTML =
+          '<p class="card-subtitle">Live branch contribution loads in Phase 3 via <code>?action=getDashboardData</code>.</p>';
+        document.getElementById('exec-category-contrib').innerHTML =
+          '<p class="card-subtitle">Live category contribution loads in Phase 3 via <code>?action=getDashboardData</code>.</p>';
+
+        setPendingMessageTable(
+          'exec-ranking-tbody',
+          7,
+          'Top 10 and Bottom 10 dealer rankings will load from Google Sheets in Phase 3 (?action=getDashboardData).'
+        );
+      }
+
+      function renderDealerPerformance() {
+        document.getElementById('dp-count-label').textContent = 'Phase 4 endpoint ready (?action=getDealerList)';
+        document.getElementById('dp-page-info').textContent = 'Page 1 of 1';
+        document.getElementById('dp-prev-btn').disabled = true;
+        document.getElementById('dp-next-btn').disabled = true;
+        setPendingMessageTable(
+          'dp-tbody',
+          13,
+          'Server-filtered & paginated dealer records will load in Phase 4 via ?action=getDealerList.'
+        );
+      }
+
+      function renderBranchPerformance() {
+        document.getElementById('branch-summary-cards').innerHTML = `
+          <article class="kpi-card" style="grid-column: 1 / -1">
+            <div class="kpi-head">
+              <span class="card-title">Branch Analytics Pending Phase 6</span>
+              <span class="badge badge-info">?action=getBranchAnalysis</span>
+            </div>
+            <p class="card-subtitle">Authenticated branch scope: ${escapeHtml(STATE.auth.branch || 'All Branches')}. Live branch comparison cards and monthly trends connect in Phase 6.</p>
+          </article>
+        `;
+        document.getElementById('branch-ranking-list').innerHTML =
+          '<p class="card-subtitle">Branch ranking &amp; YoY comparison will populate via <code>?action=getBranchAnalysis</code>.</p>';
+        renderChart('branch-trend-chart', {
+          type: 'line',
+          data: { labels: FY_MONTH_ORDER, datasets: [] },
+          options: { responsive: true, maintainAspectRatio: false },
+        });
+      }
+
+      function renderCategoryAnalysis() {
+        document.getElementById('category-cards-grid').innerHTML = `
+          <article class="card" style="grid-column: 1 / -1">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Category Analytics Pending Phase 6</h2>
+                <p class="card-subtitle">Dealer Category 1 &amp; 2, RA Scheme, SA Category, Tier &amp; DSP breakdowns will load via <code>?action=getCategoryAnalysis</code>.</p>
+              </div>
+              <span class="badge badge-info">Phase 6</span>
+            </div>
+          </article>
+        `;
+        renderChart('category-comparison-chart', {
+          type: 'bar',
+          data: { labels: [], datasets: [] },
+          options: { responsive: true, maintainAspectRatio: false },
+        });
+      }
+
+      function renderMonthlySalesModule() {
+        document.getElementById('monthly-module-subtitle').textContent =
+          'Multi-year monthly trajectory connects via ?action=getMonthlySales.';
+        document.getElementById('monthly-table-badge').textContent =
+          document.getElementById('filter-fy')?.value || 'FY';
+        renderChart('monthly-full-chart', {
+          type: 'line',
+          data: { labels: [], datasets: [] },
+          options: { responsive: true, maintainAspectRatio: false },
+        });
+        setPendingMessageTable(
+          'monthly-analysis-tbody',
+          6,
+          'Monthly sales trajectory & comparable YoY variance will load via ?action=getMonthlySales.'
+        );
+      }
+
+      function renderDealerRankingModule() {
+        setPendingMessageTable(
+          'full-ranking-tbody',
+          10,
+          'Dealer network leaderboard will load from live sheet calculations in Phase 3/4.'
+        );
+      }
+
+      function renderDealerProfile() {
+        document.getElementById('prof-code').textContent = STATE.selectedDealerCode || 'Select Dealer';
+        document.getElementById('prof-tier').textContent = 'Phase 5';
+        document.getElementById('prof-dsp').textContent = 'Live API';
+        document.getElementById('prof-name').textContent = 'Dealer Profile Pending Phase 5';
+        document.getElementById('prof-location').textContent =
+          'Select a dealer to query ?action=getDealerProfile in Phase 5.';
+        document.getElementById('prof-cum-sales').textContent = '—';
+        document.getElementById('prof-yoy').textContent = '—';
+        document.getElementById('prof-yoy').className = 'kpi-value tabular-nums';
+        ['prof-cat1', 'prof-cat2', 'prof-scheme-sa', 'prof-dsp-count', 'prof-history', 'prof-bench'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = '–';
+        });
+        renderChart('prof-trend-chart', {
+          type: 'line',
+          data: { labels: FY_MONTH_ORDER, datasets: [] },
+          options: { responsive: true, maintainAspectRatio: false },
+        });
+        renderChart('prof-fy-chart', {
+          type: 'bar',
+          data: { labels: [], datasets: [] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false },
+        });
+        setPendingMessageTable(
+          'prof-history-tbody',
+          7,
+          'Dealer 68-month billing history loads in Phase 5 via ?action=getDealerProfile.'
+        );
+      }
+
+      function renderDataQuality() {
+        document.getElementById('sidebar-dq-count').textContent = '–';
+        document.getElementById('dq-summary-cards').innerHTML = `
+          <article class="kpi-card" style="grid-column: 1 / -1">
+            <div class="kpi-head">
+              <span class="card-title">Data Quality Audit Pending</span>
+              <span class="badge badge-info">?action=getDataQualityReport</span>
+            </div>
+            <p class="card-subtitle">Automated checks for Missing Master, Category Mismatch, Negative Sales, and Duplicate Dealer Names connect to <code>?action=getDataQualityReport</code>.</p>
+          </article>
+        `;
+        document.getElementById('dq-queue-title').textContent = 'Exception Queue (Live API Pending)';
+        setPendingMessageTable(
+          'dq-tbody',
+          6,
+          'Live anomaly records will load from Google Sheets via ?action=getDataQualityReport.'
+        );
+      }
+
+      function renderUserManagement() {
+        // Strict defense-in-depth: never render User_Access view for non-admin users
+        if (STATE.auth.roleKey !== 'admin') {
+          navigateTo('executive');
+          return;
+        }
+        document.getElementById('user-count-label').textContent = 'Admin Verified · ?action=getUserAccess';
+        setPendingMessageTable(
+          'users-tbody',
+          5,
+          'Administrator verified. Live User_Access directory connects via ?action=getUserAccess (Admin Only) in Phase 8.'
+        );
+      }
+
+      /* ==========================================================================
+         7. ASYNC STATE & ROUTE CONTROLLER
+         ========================================================================== */
+      function showBootState(mode, title = '', detail = '', extraDetail = '') {
+        const loadingEl = document.getElementById('view-loading-state');
+        const errorEl = document.getElementById('view-error-state');
+        const deniedEl = document.getElementById('view-access-denied');
+        const filterBar = document.getElementById('global-filter-bar');
+        const roleBanner = document.getElementById('role-banner');
+        const authUserBox = document.getElementById('auth-user-box');
+        const statusBadge = document.getElementById('header-status-badge');
+        const statusIcon = document.getElementById('header-status-icon');
+        const statusText = document.getElementById('header-status-text');
+
+        loadingEl.classList.add('hidden');
+        errorEl.classList.add('hidden');
+        deniedEl.classList.add('hidden');
+
+        if (mode === 'loading') {
+          document.querySelectorAll('.route-view').forEach((el) => el.classList.add('hidden'));
+          filterBar.classList.add('hidden');
+          roleBanner.classList.add('hidden');
+          authUserBox.classList.add('hidden');
+          loadingEl.classList.remove('hidden');
+          document.getElementById('loading-state-title').textContent = title || 'Connecting to Apps Script Backend…';
+          document.getElementById('loading-state-detail').textContent = detail || '';
+          statusBadge.className = 'badge badge-info';
+          statusIcon.textContent = 'sync';
+          statusText.textContent = 'Connecting to API…';
+        } else if (mode === 'error') {
+          document.querySelectorAll('.route-view').forEach((el) => el.classList.add('hidden'));
+          filterBar.classList.add('hidden');
+          roleBanner.classList.add('hidden');
+          authUserBox.classList.add('hidden');
+          document.querySelectorAll('#sidebar-nav .nav-item').forEach((btn) => btn.classList.add('hidden'));
+          errorEl.classList.remove('hidden');
+          document.getElementById('error-state-title').textContent = title || 'Unable to connect to Apps Script API';
+          document.getElementById('error-state-message').textContent = detail || 'Connection check failed.';
+          statusBadge.className = 'badge badge-error';
+          statusIcon.textContent = 'cloud_off';
+          statusText.textContent = 'API Connection Failed';
+          document.getElementById('sidebar-range-label').textContent = 'API Disconnected';
+        } else if (mode === 'access-denied') {
+          document.querySelectorAll('.route-view').forEach((el) => el.classList.add('hidden'));
+          filterBar.classList.add('hidden');
+          roleBanner.classList.add('hidden');
+          authUserBox.classList.add('hidden');
+          document.querySelectorAll('#sidebar-nav .nav-item').forEach((btn) => btn.classList.add('hidden'));
+          deniedEl.classList.remove('hidden');
+          document.getElementById('access-denied-title').textContent = title || 'Access Denied';
+          document.getElementById('access-denied-message').textContent =
+            detail || 'Your Google account is not authorised to access the Daikin Dealer Performance Dashboard.';
+          const detailBox = document.getElementById('access-denied-detail');
+          if (extraDetail) {
+            detailBox.textContent = extraDetail;
+            detailBox.classList.remove('hidden');
+          } else {
+            detailBox.classList.add('hidden');
+          }
+          statusBadge.className = 'badge badge-error';
+          statusIcon.textContent = 'gpp_bad';
+          statusText.textContent = 'Access Denied';
+          document.getElementById('sidebar-range-label').textContent = 'Unauthorised Session';
+        }
+      }
+
+      function renderActiveRoute() {
+        if (!STATE.auth.authenticated) return;
+
+        const allowedSet = new Set(STATE.auth.allowedModules);
+        if (!allowedSet.has(STATE.route) || (STATE.route === 'user-management' && STATE.auth.roleKey !== 'admin')) {
+          STATE.route = STATE.auth.allowedModules[0] || 'executive';
+        }
+
+        const meta = ROUTE_META[STATE.route] || ROUTE_META.executive;
+        document.getElementById('page-title').textContent = meta.title;
+        document.getElementById('page-subtitle').textContent = meta.subtitle;
+
+        // Global filters visibility
+        document.getElementById('global-filter-bar').classList.toggle('hidden', !meta.showGlobalFilters);
+
+        // Header contextual controls
+        document.getElementById('header-dealer-picker-box').classList.toggle('hidden', STATE.route !== 'dealer-profile');
+        document
+          .getElementById('open-add-user-btn')
+          .classList.toggle('hidden', !(STATE.route === 'user-management' && STATE.auth.roleKey === 'admin'));
+
+        // Toggle active route container
+        document.querySelectorAll('.route-view').forEach((el) => el.classList.add('hidden'));
+        const activeView = document.getElementById(`view-${STATE.route}`);
+        if (activeView) activeView.classList.remove('hidden');
+
+        // Highlight active sidebar item
+        document.querySelectorAll('#sidebar-nav .nav-item').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.getAttribute('data-route') === STATE.route);
+        });
+
+        // Render active module
+        if (STATE.route === 'executive') renderExecutiveDashboard();
+        else if (STATE.route === 'dealer-performance') renderDealerPerformance();
+        else if (STATE.route === 'branch-performance') renderBranchPerformance();
+        else if (STATE.route === 'category-analysis') renderCategoryAnalysis();
+        else if (STATE.route === 'monthly-sales') renderMonthlySalesModule();
+        else if (STATE.route === 'dealer-ranking') renderDealerRankingModule();
+        else if (STATE.route === 'dealer-profile') renderDealerProfile();
+        else if (STATE.route === 'data-quality') renderDataQuality();
+        else if (STATE.route === 'user-management') renderUserManagement();
+      }
+
+      function navigateTo(route, dealerCode = null) {
+        if (!STATE.auth.authenticated) return;
+        const allowedSet = new Set(STATE.auth.allowedModules);
+        if (!allowedSet.has(route) || (route === 'user-management' && STATE.auth.roleKey !== 'admin')) {
+          return;
+        }
+        if (dealerCode) STATE.selectedDealerCode = dealerCode;
+        STATE.route = route;
+        renderActiveRoute();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      /* ==========================================================================
+         8. BOOT SEQUENCE: STEP 1 (?action=ping) -> STEP 2 (?action=getBootstrap)
+         ========================================================================== */
+      async function runApiBootstrap() {
+        STATE.auth.authenticated = false;
+        STATE.auth.accessDenied = false;
+        STATE.auth.pingOk = false;
+
+        try {
+          // Phase 1: Test API connectivity via JSONP ?action=ping
+          showBootState(
+            'loading',
+            'Connecting to Daikin BI Apps Script API…',
+            'Step 1/2: Verifying API connectivity (?action=ping)'
+          );
+
+          const pingStart = performance.now();
+          const pingRes = await jsonpRequest(API_ACTIONS.ping);
+          const pingLatency = Math.round(performance.now() - pingStart);
+
+          if (isFailurePayload(pingRes)) {
+            const pingErrMsg = extractErrorMessage(pingRes, 'Apps Script ping check returned an unsuccessful response.');
+            const err = new Error(pingErrMsg);
+            err.isAuthDenied = isAuthFailurePayload(pingRes);
+            throw err;
+          }
+
+          STATE.auth.pingOk = true;
+          STATE.auth.pingLatencyMs = pingLatency;
+
+          // Phase 2: Load authenticated user profile, authorised filters & filter options via ?action=getBootstrap
+          showBootState(
+            'loading',
+            `API Ping Connected (${pingLatency} ms)`,
+            'Step 2/2: Verifying user session & authorised filters (?action=getBootstrap)'
+          );
+
+          const bootstrapRaw = await jsonpRequest(API_ACTIONS.getBootstrap);
+          const bootstrap = normalizeBootstrapResponse(bootstrapRaw);
+
+          STATE.auth = {
+            pingOk: true,
+            pingLatencyMs: pingLatency,
+            authenticated: true,
+            accessDenied: false,
+            errorMessage: '',
+            ...bootstrap.user,
+            authorisedFilters: bootstrap.authorisedFilters,
+            allowedModules: bootstrap.allowedModules,
+          };
+
+          STATE.bootstrapMeta = {
+            dealerCount: bootstrap.dealerCount,
+            monthHeaders: bootstrap.monthHeaders,
+            financialYears: bootstrap.financialYearsRaw,
+            months: bootstrap.monthsRaw,
+            filterOptions: bootstrap.filterOptions,
+            dateRangeLabel: bootstrap.dateRangeLabel,
+            lastUpdated: bootstrap.lastUpdated,
+          };
+
+          showBootState('ready');
+          populateBootstrapFilters(bootstrap);
+          applyAuthenticatedUI(bootstrap);
+          updateMoreFiltersCount();
+          renderActiveRoute();
+        } catch (err) {
+          STATE.auth.authenticated = false;
+          const message = err?.message || 'Unknown connection error.';
+          if (err?.isAuthDenied) {
+            STATE.auth.accessDenied = true;
+            showBootState(
+              'access-denied',
+              'Access Denied',
+              message,
+              'Ensure you are signed into an authorised Google account registered in User_Access (Administrator, Regional Head, Branch Manager, or Category Head) and that your account status is Active.'
+            );
+          } else {
+            showBootState('error', 'Apps Script Connection Failed', message);
+          }
+        }
+      }
+
+      /* ==========================================================================
+         9. EVENT WIRING
+         ========================================================================== */
+      function initEventListeners() {
+        // Mobile Sidebar Drawer
+        const sidebar = document.getElementById('app-sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        const openDrawer = () => {
+          sidebar.classList.add('is-open');
+          backdrop.classList.remove('hidden');
+        };
+        const closeDrawer = () => {
+          sidebar.classList.remove('is-open');
+          backdrop.classList.add('hidden');
+        };
+        document.getElementById('open-sidebar-btn').addEventListener('click', openDrawer);
+        document.getElementById('close-sidebar-btn').addEventListener('click', closeDrawer);
+        backdrop.addEventListener('click', closeDrawer);
+
+        // Retry / Reconnect API Buttons
+        document.getElementById('reconnect-btn').addEventListener('click', runApiBootstrap);
+        document.getElementById('retry-fetch-btn').addEventListener('click', runApiBootstrap);
+        document.getElementById('retry-auth-btn').addEventListener('click', runApiBootstrap);
+
+        // Sidebar Navigation
+        document.querySelectorAll('#sidebar-nav .nav-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            navigateTo(btn.getAttribute('data-route'));
+            closeDrawer();
+          });
+        });
+
+        // Jump links inside cards
+        document.querySelectorAll('[data-jump-route]').forEach((btn) => {
+          btn.addEventListener('click', () => navigateTo(btn.getAttribute('data-jump-route')));
+        });
+
+        // 14 Global Filters
+        const filterBindings = [
+          ['filter-fy', 'fy'],
+          ['filter-month', 'month'],
+          ['filter-zone', 'zone'],
+          ['filter-branch', 'branch'],
+          ['filter-tier', 'tier'],
+          ['filter-dsp', 'dsp'],
+          ['filter-region', 'region'],
+          ['filter-city', 'city'],
+          ['filter-district', 'district'],
+          ['filter-dealer', 'dealer'],
+          ['filter-cat1', 'cat1'],
+          ['filter-cat2', 'cat2'],
+          ['filter-scheme', 'scheme'],
+          ['filter-sa', 'sa'],
+        ];
+        filterBindings.forEach(([id, key]) => {
+          document.getElementById(id).addEventListener('change', (e) => {
+            if (STATE.lockedFilterKeys.has(key)) return;
+            STATE.filters[key] = e.target.value;
+            updateMoreFiltersCount();
+            renderActiveRoute();
+          });
+        });
+
+        // More Filters Toggle & Reset
+        document.getElementById('toggle-more-filters-btn').addEventListener('click', () => {
+          document.getElementById('more-filters-panel').classList.toggle('hidden');
+        });
+        document.getElementById('reset-filters-btn').addEventListener('click', () => {
+          filterBindings.forEach(([id, key]) => {
+            if (STATE.lockedFilterKeys.has(key)) return;
+            const el = document.getElementById(id);
+            if (!el || el.options.length === 0) return;
+            el.value = el.options[0].value;
+            STATE.filters[key] = el.value;
+          });
+          updateMoreFiltersCount();
+          renderActiveRoute();
+        });
+
+        // Executive Dashboard Tabs (Top 10 / Bottom 10)
+        const tabTop = document.getElementById('tab-top10');
+        const tabBottom = document.getElementById('tab-bottom10');
+        tabTop.addEventListener('click', () => {
+          STATE.execRankingTab = 'top10';
+          tabTop.classList.add('is-active');
+          tabBottom.classList.remove('is-active');
+          tabTop.setAttribute('aria-selected', 'true');
+          tabBottom.setAttribute('aria-selected', 'false');
+          renderExecutiveDashboard();
+        });
+        tabBottom.addEventListener('click', () => {
+          STATE.execRankingTab = 'bottom10';
+          tabBottom.classList.add('is-active');
+          tabTop.classList.remove('is-active');
+          tabBottom.setAttribute('aria-selected', 'true');
+          tabTop.setAttribute('aria-selected', 'false');
+          renderExecutiveDashboard();
+        });
+
+        // Full Ranking Tabs
+        document.querySelectorAll('[data-rank-mode]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            STATE.fullRankingMode = btn.getAttribute('data-rank-mode');
+            document.querySelectorAll('[data-rank-mode]').forEach((b) => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            renderDealerRankingModule();
+          });
+        });
+
+        // Dealer Performance Controls
+        document.getElementById('dp-search').addEventListener('input', (e) => {
+          STATE.dp.search = e.target.value;
+          STATE.dp.page = 1;
+          renderDealerPerformance();
+        });
+        [
+          ['dp-branch', 'branch'],
+          ['dp-cat1', 'cat1'],
+          ['dp-tier', 'tier'],
+          ['dp-dsp', 'dsp'],
+        ].forEach(([id, key]) => {
+          document.getElementById(id).addEventListener('change', (e) => {
+            STATE.dp[key] = e.target.value;
+            STATE.dp.page = 1;
+            renderDealerPerformance();
+          });
+        });
+        document.querySelectorAll('th[data-dp-sort]').forEach((th) => {
+          th.addEventListener('click', () => {
+            const k = th.getAttribute('data-dp-sort');
+            if (STATE.dp.sortKey === k) STATE.dp.sortDir *= -1;
+            else {
+              STATE.dp.sortKey = k;
+              STATE.dp.sortDir = k === 'code' || k === 'name' ? 1 : -1;
+            }
+            document.querySelectorAll('th[data-dp-sort]').forEach((el) => el.classList.remove('is-sorted'));
+            th.classList.add('is-sorted');
+            renderDealerPerformance();
+          });
+        });
+
+        // Dealer Profile Selector
+        document.getElementById('profile-dealer-select').addEventListener('change', (e) => {
+          STATE.selectedDealerCode = e.target.value;
+          renderDealerProfile();
+        });
+
+        // Data Quality Filter
+        document.getElementById('dq-filter').addEventListener('change', (e) => {
+          STATE.dqFilter = e.target.value;
+          renderDataQuality();
+        });
+
+        // Admin User Management Modal (Phase 8 write wiring)
+        const modal = document.getElementById('add-user-modal');
+        const closeModal = () => modal.classList.add('hidden');
+        document.getElementById('open-add-user-btn').addEventListener('click', () => {
+          if (STATE.auth.roleKey !== 'admin') return;
+          modal.classList.remove('hidden');
+        });
+        document.getElementById('close-add-user').addEventListener('click', closeModal);
+        document.getElementById('cancel-add-user').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+        });
+        document.getElementById('add-user-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          closeModal();
+        });
+      }
+
+      /* ==========================================================================
+         10. APPLICATION ENTRY POINT
+         ========================================================================== */
+      document.addEventListener('DOMContentLoaded', () => {
+        initEventListeners();
+        runApiBootstrap();
+      });
+    </script>
+  </body>
+</html>
