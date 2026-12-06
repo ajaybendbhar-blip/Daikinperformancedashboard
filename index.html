@@ -1675,8 +1675,8 @@
               <article class="card">
                 <div class="card-header">
                   <div>
-                    <h2 class="card-title">Financial Year Comparison (Nos.)</h2>
-                    <p class="card-subtitle">Annual &amp; YTD Room AC unit quantity from Apr 2021 onwards (Nos.)</p>
+                    <h2 id="exec-fy-title" class="card-title">Financial Year Comparison (Nos.)</h2>
+                    <p id="exec-fy-subtitle" class="card-subtitle">Annual &amp; YTD Room AC unit quantity from Apr 2021 onwards (Nos.)</p>
                   </div>
                 </div>
                 <div class="chart-box">
@@ -2326,6 +2326,104 @@
          ========================================================================== */
       const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const FY_MONTH_ORDER = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+
+      const PERIOD_DEFINITIONS = Object.freeze({
+        ALL: { code: 'ALL', label: 'All Months (Apr-Mar)', shortLabel: 'Apr-Mar', periodType: 'all', months: [...FY_MONTH_ORDER] },
+        Q1: { code: 'Q1', label: 'Q1 (Apr-Jun)', shortLabel: 'Q1', periodType: 'quarter', months: ['Apr', 'May', 'Jun'] },
+        Q2: { code: 'Q2', label: 'Q2 (Jul-Sept)', shortLabel: 'Q2', periodType: 'quarter', months: ['Jul', 'Aug', 'Sep'] },
+        Q3: { code: 'Q3', label: 'Q3 (Oct-Dec)', shortLabel: 'Q3', periodType: 'quarter', months: ['Oct', 'Nov', 'Dec'] },
+        Q4: { code: 'Q4', label: 'Q4 (Jan-Mar)', shortLabel: 'Q4', periodType: 'quarter', months: ['Jan', 'Feb', 'Mar'] },
+        H1: { code: 'H1', label: 'H1 (Apr-Sept)', shortLabel: 'H1', periodType: 'half', months: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'] },
+        H2: { code: 'H2', label: 'H2 (Oct-Mar)', shortLabel: 'H2', periodType: 'half', months: ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'] },
+      });
+
+      function parseStandaloneMonthName(str) {
+        const s = String(str ?? '').trim();
+        if (!s) return null;
+        const clean = s.toLowerCase();
+        const fullMap = {
+          jan: 'Jan', january: 'Jan',
+          feb: 'Feb', february: 'Feb',
+          mar: 'Mar', march: 'Mar',
+          apr: 'Apr', april: 'Apr',
+          may: 'May',
+          jun: 'Jun', june: 'Jun',
+          jul: 'Jul', july: 'Jul',
+          aug: 'Aug', august: 'Aug',
+          sep: 'Sep', sept: 'Sep', september: 'Sep',
+          oct: 'Oct', october: 'Oct',
+          nov: 'Nov', november: 'Nov',
+          dec: 'Dec', december: 'Dec',
+        };
+        return fullMap[clean] || null;
+      }
+
+      function normalizePeriodCode(rawValue) {
+        const s = String(rawValue ?? '').trim();
+        if (!s || /^all(\s+months.*)?$/i.test(s)) return 'ALL';
+        const upper = s.toUpperCase();
+        const qMatch = upper.match(/^Q([1-4])\b/);
+        if (qMatch) return `Q${qMatch[1]}`;
+        const hMatch = upper.match(/^H([1-2])\b/);
+        if (hMatch) return `H${hMatch[1]}`;
+        // Preserve dated month-year entries (e.g., "Apr-21", "Apr 2021", "2021-04") distinctly
+        if (/\d/.test(s)) return s;
+        const standaloneMonth = parseStandaloneMonthName(s);
+        return standaloneMonth || s;
+      }
+
+      function getSelectedPeriodMeta(rawValue) {
+        const code = normalizePeriodCode(rawValue);
+        if (PERIOD_DEFINITIONS[code]) return PERIOD_DEFINITIONS[code];
+
+        const standaloneMonth = parseStandaloneMonthName(code);
+        if (standaloneMonth) {
+          return {
+            code: standaloneMonth,
+            label: standaloneMonth,
+            shortLabel: standaloneMonth,
+            periodType: 'month',
+            months: [standaloneMonth],
+          };
+        }
+
+        // Dated month-year option (e.g., "Apr-21", "May-2025", "2026-11")
+        const textYearMatch = String(rawValue ?? '').trim().match(/^([A-Za-z]{3,9})[\s\-_]+(\d{2,4})$/);
+        if (textYearMatch) {
+          const mNorm = parseStandaloneMonthName(textYearMatch[1]);
+          if (mNorm) {
+            return {
+              code: String(rawValue).trim(),
+              label: String(rawValue).trim(),
+              shortLabel: mNorm,
+              periodType: 'month',
+              months: [mNorm],
+            };
+          }
+        }
+        const isoMatch = String(rawValue ?? '').trim().match(/^(\d{4})[\-\/](\d{1,2})/);
+        if (isoMatch) {
+          const mIdx = Number(isoMatch[2]) - 1;
+          const mNorm = MONTH_NAMES[mIdx];
+          if (mNorm) {
+            return {
+              code: String(rawValue).trim(),
+              label: String(rawValue).trim(),
+              shortLabel: mNorm,
+              periodType: 'month',
+              months: [mNorm],
+            };
+          }
+        }
+
+        return {
+          code: String(rawValue || 'ALL'),
+          label: String(rawValue || 'All Months (Apr-Mar)'),
+          shortLabel: String(rawValue || 'Apr-Mar'),
+          periodType: 'custom',
+          months: [],
+        };
+      }
 
       function escapeHtml(value) {
         return String(value ?? '')
@@ -3662,23 +3760,55 @@
         }
         STATE.filters.fy = fyEl?.value || 'ALL';
 
-        // 2. Month
-        let monthOptions = pickFilterList(fo, 'months', 'month', 'periods');
-        if (monthOptions.length === 0 && Array.isArray(bootstrap.monthsRaw) && bootstrap.monthsRaw.length > 0) {
-          monthOptions = bootstrap.monthsRaw;
+        // 2. Month / Period: guarantee Q1-Q4 & H1-H2 aggregates followed by existing backend dated months (e.g. Apr-21..Nov-26)
+        let serverMonthOptions = pickFilterList(fo, 'months', 'month', 'periods');
+        if (serverMonthOptions.length === 0 && Array.isArray(bootstrap.monthsRaw) && bootstrap.monthsRaw.length > 0) {
+          serverMonthOptions = bootstrap.monthsRaw;
         }
-        if (monthOptions.length === 0) {
-          monthOptions = [
-            { value: 'Q1', label: 'Q1 (Apr–Jun)' },
-            { value: 'Q2', label: 'Q2 (Jul–Sep)' },
-            { value: 'Q3', label: 'Q3 (Oct–Dec)' },
-            { value: 'Q4', label: 'Q4 (Jan–Mar)' },
-            ...FY_MONTH_ORDER.map((m) => ({ value: m, label: m })),
-          ];
+        if (serverMonthOptions.length === 0 && Array.isArray(bootstrap.monthHeaders) && bootstrap.monthHeaders.length > 0) {
+          serverMonthOptions = bootstrap.monthHeaders.map((h) => ({ value: h.key, label: h.key }));
         }
-        STATE.bootstrapMeta.months = monthOptions;
-        populateSelect('filter-month', monthOptions, 'All Months (Apr–Mar)');
-        STATE.filters.month = 'ALL';
+        const canonicalAggregatePeriods = [
+          { value: 'Q1', label: 'Q1 (Apr-Jun)' },
+          { value: 'Q2', label: 'Q2 (Jul-Sept)' },
+          { value: 'Q3', label: 'Q3 (Oct-Dec)' },
+          { value: 'Q4', label: 'Q4 (Jan-Mar)' },
+          { value: 'H1', label: 'H1 (Apr-Sept)' },
+          { value: 'H2', label: 'H2 (Oct-Mar)' },
+        ];
+        const serverAggregateByCode = new Map();
+        const extraServerMonths = [];
+        const seenExtra = new Set();
+
+        serverMonthOptions
+          .map(normalizeSelectOption)
+          .filter(Boolean)
+          .forEach((opt) => {
+            const code = normalizePeriodCode(opt.value);
+            if (code === 'ALL') return;
+            if (PERIOD_DEFINITIONS[code]) {
+              if (!serverAggregateByCode.has(code)) {
+                serverAggregateByCode.set(code, opt);
+              }
+            } else {
+              const dedupeKey = code.toLowerCase();
+              if (!seenExtra.has(dedupeKey)) {
+                seenExtra.add(dedupeKey);
+                extraServerMonths.push(opt);
+              }
+            }
+          });
+
+        const mergedMonthOptions = [
+          ...canonicalAggregatePeriods.map((cOpt) => ({
+            value: cOpt.value,
+            label: cOpt.label,
+          })),
+          ...extraServerMonths,
+        ];
+        STATE.bootstrapMeta.months = mergedMonthOptions;
+        populateSelect('filter-month', mergedMonthOptions, 'All Months (Apr-Mar)');
+        STATE.filters.month = document.getElementById('filter-month')?.value || 'ALL';
 
         // Helper for the remaining 10 filter dimensions (4 primary + 6 More Filters)
         Object.entries(FILTER_UI_CONFIG).forEach(([stateKey, cfg]) => {
@@ -3878,7 +4008,16 @@
           raw.fy = f.fy;
           raw.financialYear = f.fy;
         }
-        if (f.month && f.month !== 'ALL') raw.month = f.month;
+        if (f.month && f.month !== 'ALL') {
+          const periodMeta = getSelectedPeriodMeta(f.month);
+          raw.month = f.month;
+          raw.period = periodMeta.code;
+          raw.periodType = periodMeta.periodType;
+          if (periodMeta.months.length > 0) {
+            raw.periodMonths = periodMeta.months.join(',');
+          }
+        }
+        raw.fyComparisonMode = 'matched_period';
         if (f.zone && f.zone !== 'ALL') raw.zone = f.zone;
         if (f.branch && f.branch !== 'ALL') raw.branch = f.branch;
         if (f.region && f.region !== 'ALL') {
@@ -4016,6 +4155,7 @@
           (Array.isArray(d.bottom) && d.bottom) ||
           [];
 
+        const activePeriodMeta = getSelectedPeriodMeta(STATE.filters.month);
         const monthlyTrend = rawMonthly.map((item, idx) => {
           const label = String(item?.monthLabel ?? item?.month ?? item?.label ?? item?.period ?? FY_MONTH_ORDER[idx % 12] ?? '').trim();
           const currentSales = toFiniteNumber(item?.currentSales ?? item?.currentQty ?? item?.sales ?? item?.current ?? item?.value ?? item?.quantity);
@@ -4023,12 +4163,80 @@
           return { label: label || `M${idx + 1}`, currentSales, priorSales };
         });
 
+        const extractMonthlyMapFromFyItem = (item) => {
+          const src = item?.months || item?.monthlyBreakdown || item?.monthlyMap || item?.byMonth || null;
+          if (!src || typeof src !== 'object') return null;
+          const map = new Map();
+          if (Array.isArray(src)) {
+            src.forEach((mItem) => {
+              const mCode = normalizePeriodCode(mItem?.monthLabel ?? mItem?.month ?? mItem?.label ?? '');
+              const val = toFiniteNumber(mItem?.sales ?? mItem?.qty ?? mItem?.quantity ?? mItem?.value ?? mItem?.currentSales);
+              if (FY_MONTH_ORDER.includes(mCode) && val !== null) map.set(mCode, val);
+            });
+          } else {
+            Object.entries(src).forEach(([k, v]) => {
+              const mCode = normalizePeriodCode(k);
+              const val = toFiniteNumber(v);
+              if (FY_MONTH_ORDER.includes(mCode) && val !== null) map.set(mCode, val);
+            });
+          }
+          return map.size > 0 ? map : null;
+        };
+
+        const serverDeclaredFyMatched = Boolean(
+          activePeriodMeta.periodType === 'all' ||
+          d.fyComparisonPeriodMatched === true ||
+          d.meta?.fyComparisonPeriodMatched === true ||
+          d.fyComparisonMeta?.periodMatched === true ||
+          (rawFy.length > 0 && rawFy.some((x) => x?.periodMatched === true || Boolean(x?.comparedPeriod || x?.periodCode)))
+        );
+        let derivedFyFromMonthlyBreakdown = false;
+
         const fyComparison = rawFy.map((item) => {
-          const label = String(item?.fyLabel ?? item?.fy ?? item?.label ?? item?.financialYear ?? item?.name ?? '').trim();
-          const totalSales = toFiniteNumber(item?.totalSales ?? item?.totalQty ?? item?.sales ?? item?.value ?? item?.quantity) ?? 0;
-          const isYtd = Boolean(item?.isYtd ?? item?.ytd ?? /ytd/i.test(label));
-          return { label: label || 'FY', totalSales, isYtd };
+          const baseLabel = String(item?.fyLabel ?? item?.fy ?? item?.label ?? item?.financialYear ?? item?.name ?? '').trim() || 'FY';
+          const monthlyMap = extractMonthlyMapFromFyItem(item);
+          let totalSales = toFiniteNumber(item?.totalSales ?? item?.totalQty ?? item?.sales ?? item?.value ?? item?.quantity) ?? 0;
+          let monthsCovered = toFiniteNumber(item?.monthsCovered ?? item?.coveredMonthsCount ?? item?.monthCount);
+          const periodMatchedFlag = Boolean(item?.periodMatched || serverDeclaredFyMatched);
+
+          if (!periodMatchedFlag && monthlyMap && activePeriodMeta.periodType !== 'all' && activePeriodMeta.months.length > 0) {
+            derivedFyFromMonthlyBreakdown = true;
+            let periodSum = 0;
+            let matchedCount = 0;
+            activePeriodMeta.months.forEach((m) => {
+              if (monthlyMap.has(m)) {
+                periodSum += monthlyMap.get(m);
+                matchedCount += 1;
+              }
+            });
+            totalSales = periodSum;
+            monthsCovered = matchedCount;
+          }
+
+          const isPartialPeriod = Boolean(
+            (item?.isPartial ?? item?.isYtd ?? item?.ytd) ||
+            (typeof monthsCovered === 'number' && activePeriodMeta.months.length > 0 && monthsCovered < activePeriodMeta.months.length) ||
+            /ytd|partial/i.test(baseLabel)
+          );
+          const periodRangeText = String(item?.periodRangeLabel || item?.coveredRange || '').trim();
+          const hasNoPeriodData = typeof monthsCovered === 'number' && monthsCovered === 0;
+
+          return {
+            label: baseLabel,
+            totalSales,
+            isYtd: isPartialPeriod,
+            hasNoPeriodData,
+            monthsCovered,
+            periodRangeText,
+            periodMatched: periodMatchedFlag || derivedFyFromMonthlyBreakdown,
+          };
         });
+
+        const fyComparisonMatched = Boolean(
+          activePeriodMeta.periodType === 'all' ||
+          serverDeclaredFyMatched ||
+          derivedFyFromMonthlyBreakdown
+        );
 
         const normalizeContrib = (items) => {
           const mapped = items.map((item) => {
@@ -4065,6 +4273,16 @@
 
         const availableFilters = d.availableFilters || d.cascadingFilters || d.filterOptions || null;
 
+        const debugInfo = d.debug && typeof d.debug === 'object'
+          ? d.debug
+          : raw.debug && typeof raw.debug === 'object'
+            ? raw.debug
+            : null;
+        if (debugInfo) {
+          STATE.lastDashboardDebug = debugInfo;
+          console.info('[Daikin BI][getDashboardData debug]', debugInfo);
+        }
+
         return {
           kpis: {
             totalSalesQty,
@@ -4087,8 +4305,11 @@
           topDealers: rawTop.map(normalizeDealerRow),
           bottomDealers: rawBottom.map(normalizeDealerRow),
           availableFilters,
+          debug: debugInfo,
           meta: {
             periodLabel: String(d.periodLabel || d.selectedPeriodLabel || '').trim(),
+            selectedPeriod: activePeriodMeta,
+            fyComparisonMatched,
             lastUpdated: String(d.lastUpdated || d.generatedAt || STATE.bootstrapMeta.lastUpdated || '').trim(),
           },
         };
@@ -4339,7 +4560,11 @@
 
       function paintExecutiveDashboard(data) {
         const fyEl = document.getElementById('filter-fy');
-        const fyLabel = fyEl?.options[fyEl.selectedIndex]?.textContent || 'Selected Period';
+        const fyLabel = fyEl?.options[fyEl.selectedIndex]?.textContent || 'Selected Financial Year';
+        const periodMeta = data.meta.selectedPeriod || getSelectedPeriodMeta(STATE.filters.month);
+        const combinedPeriodCaption =
+          data.meta.periodLabel ||
+          (periodMeta.code !== 'ALL' ? `${fyLabel} · ${periodMeta.label}` : fyLabel);
         const { kpis, monthlyTrend, fyComparison, branchContribution, categoryContribution, reconciliation } = data;
 
         // Status Bar & Dynamic Role Scope
@@ -4358,7 +4583,7 @@
         const totalSalesEl = document.getElementById('kpi-total-sales');
         totalSalesEl.textContent = formatQty(kpis.totalSalesQty);
         totalSalesEl.className = `kpi-value tabular-nums${kpis.totalSalesQty !== null && kpis.totalSalesQty < 0 ? ' is-error' : ''}`;
-        document.getElementById('kpi-period-caption').textContent = `${data.meta.periodLabel || fyLabel}`;
+        document.getElementById('kpi-period-caption').textContent = combinedPeriodCaption;
 
         // KPI 2: Total Dealers
         document.getElementById('kpi-dealer-count').textContent =
@@ -4422,12 +4647,12 @@
 
         document.getElementById('exec-trend-subtitle').textContent =
           monthlyTrend.length > 0
-            ? `Monthly Room AC sales quantity (Nos.) across ${data.meta.periodLabel || fyLabel}${hasPriorSeries ? ' vs. comparable prior FY' : ''}`
-            : 'No monthly sales trend records returned for the selected filters.';
+            ? `Monthly Room AC sales quantity (Nos.) across ${combinedPeriodCaption}${hasPriorSeries ? ' vs. comparable prior FY' : ''}`
+            : `No monthly sales trend records returned for ${combinedPeriodCaption}.`;
 
         setChartEmptyOverlay(
           'exec-monthly-empty',
-          monthlyTrend.length === 0 ? 'No monthly sales trend data matches the selected filters.' : ''
+          monthlyTrend.length === 0 ? `No monthly sales trend data for ${combinedPeriodCaption} under the selected filters.` : ''
         );
 
         const monthlyDatasets =
@@ -4466,7 +4691,7 @@
         renderChart('exec-monthly-chart', {
           type: 'line',
           data: {
-            labels: monthLabels.length > 0 ? monthLabels : FY_MONTH_ORDER,
+            labels: monthLabels.length > 0 ? monthLabels : periodMeta.months.length > 0 ? periodMeta.months : FY_MONTH_ORDER,
             datasets: monthlyDatasets,
           },
           options: {
@@ -4500,12 +4725,38 @@
           },
         });
 
-        // Chart 2: Financial Year Comparison (Nos.)
+        // Chart 2: Financial Year Comparison (Nos.) — comparable period across all FYs
+        const fyTitleEl = document.getElementById('exec-fy-title');
+        const fySubEl = document.getElementById('exec-fy-subtitle');
+        const isSubPeriod = periodMeta.periodType !== 'all';
+        const isMatchedFy = data.meta.fyComparisonMatched;
+
+        if (fyTitleEl) {
+          fyTitleEl.textContent =
+            isSubPeriod && isMatchedFy
+              ? `Financial Year Comparison · ${periodMeta.label} (Nos.)`
+              : 'Financial Year Comparison (Nos.)';
+        }
+        if (fySubEl) {
+          if (!isSubPeriod) {
+            fySubEl.textContent = 'Comparing All Months (Apr-Mar) across Financial Years from Apr 2021 onwards (Nos.)';
+          } else if (isMatchedFy) {
+            fySubEl.textContent = `Comparing ${periodMeta.label} across every Financial Year for active filters (Nos.)`;
+          } else {
+            fySubEl.textContent = `Selected Period: ${periodMeta.label} · Backend returned full-FY series (update Code.gs for matched ${periodMeta.shortLabel} FY comparison)`;
+          }
+        }
+
         setChartEmptyOverlay(
           'exec-fy-empty',
           fyComparison.length === 0 ? 'No financial year comparison data returned by the API.' : ''
         );
-        const fyLabels = fyComparison.map((x) => x.label);
+        const fyLabels = fyComparison.map((x) => {
+          if (isSubPeriod && isMatchedFy && !x.label.toLowerCase().includes(periodMeta.shortLabel.toLowerCase())) {
+            return `${x.label} · ${periodMeta.shortLabel}`;
+          }
+          return x.label;
+        });
         const fyValuesQty = fyComparison.map((x) => x.totalSales);
         const fyColors = fyComparison.map((x) =>
           x.totalSales < 0 ? '#ba1a1a' : x.isYtd ? '#0097e0' : '#003b73'
@@ -4520,7 +4771,7 @@
               fyComparison.length > 0
                 ? [
                     {
-                      label: 'FY Sales Quantity (Nos.)',
+                      label: isSubPeriod && isMatchedFy ? `${periodMeta.label} Sales (Nos.)` : 'FY Sales Quantity (Nos.)',
                       data: fyValuesQty,
                       backgroundColor: fyColors,
                       borderRadius: 4,
@@ -4537,7 +4788,14 @@
               legend: { display: false },
               tooltip: {
                 callbacks: {
-                  label: (ctx) => formatQty(ctx.parsed.x),
+                  label: (ctx) => {
+                    const row = fyComparison[ctx.dataIndex];
+                    const baseQty = formatQty(ctx.parsed.x);
+                    if (row?.hasNoPeriodData) return `${baseQty} (No sheet months yet for ${periodMeta.shortLabel})`;
+                    if (row?.periodRangeText) return `${baseQty} (${row.periodRangeText})`;
+                    if (isSubPeriod && isMatchedFy) return `${periodMeta.label}: ${baseQty}`;
+                    return baseQty;
+                  },
                 },
               },
             },
@@ -4638,6 +4896,16 @@
         }
 
         try {
+          STATE.lastDashboardRequestParams = params;
+          console.info('[Daikin BI][getDashboardData request]', {
+            fy: params.fy || 'ALL',
+            month: params.month || 'ALL',
+            period: params.period || 'ALL',
+            periodType: params.periodType || 'all',
+            periodMonths: params.periodMonths || '',
+            fyComparisonMode: params.fyComparisonMode || '',
+            branch: params.branch || 'ALL',
+          });
           const res = await jsonpRequest(API_ACTIONS.getDashboardData, params);
           if (reqId !== STATE.dashboardReqSeq) return; // Discard stale response
 
