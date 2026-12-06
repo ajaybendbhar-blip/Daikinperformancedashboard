@@ -3041,11 +3041,17 @@
         dashboardCache: new Map(),
         filterOptionsCache: new Map(),
         dealerCatalogCache: new Map(),
+        branchCache: new Map(),
+        categoryCache: new Map(),
+        profileCache: new Map(),
         dashboardData: null,
         dashboardFilterKey: '',
         dashboardLoading: false,
         dashboardError: '',
         dashboardReqSeq: 0,
+        branchReqSeq: 0,
+        categoryReqSeq: 0,
+        profileReqSeq: 0,
         filterReqSeq: 0,
         cascadeCycleSeq: 0,
         filterOptionsLastSyncKey: '',
@@ -3882,7 +3888,7 @@
         populateSelect('dp-dsp', getAuthorisedOptionsForKey('dsp', fo), 'All DSP');
 
         const dealerList = getAuthorisedOptionsForKey('dealer', fo);
-        populateSelect('profile-dealer-select', dealerList, dealerList.length > 0 ? null : 'Select Dealer (Loads in Phase 4/5)');
+        populateSelect('profile-dealer-select', dealerList, dealerList.length > 0 ? null : 'Select Dealer');
       }
 
       function applyAuthenticatedUI(bootstrap) {
@@ -5431,42 +5437,493 @@
         return loadDealerPerformance();
       }
 
-      function renderBranchPerformance() {
-        document.getElementById('branch-summary-cards').innerHTML = `
-          <article class="kpi-card" style="grid-column: 1 / -1">
-            <div class="kpi-head">
-              <span class="card-title">Branch Analytics Pending Phase 6</span>
-              <span class="badge badge-info">?action=getBranchAnalysis</span>
-            </div>
-            <p class="card-subtitle">Authenticated branch scope: ${escapeHtml(STATE.auth.branch || 'All Branches')}. Live branch comparison cards and monthly trends connect in Phase 6.</p>
-          </article>
-        `;
-        document.getElementById('branch-ranking-list').innerHTML =
-          '<p class="card-subtitle">Branch ranking &amp; YoY comparison will populate via <code>?action=getBranchAnalysis</code>.</p>';
+      function getActivePeriodSummaryCaption() {
+        const fyEl = document.getElementById('filter-fy');
+        const fyText =
+          (fyEl && fyEl.selectedIndex >= 0 ? fyEl.options[fyEl.selectedIndex]?.textContent : '') ||
+          (STATE.filters.fy && STATE.filters.fy !== 'ALL' ? `FY ${STATE.filters.fy}` : 'All FYs');
+        const periodMeta = getSelectedPeriodMeta(STATE.filters.month);
+        return periodMeta.code !== 'ALL' ? `${fyText} · ${periodMeta.label}` : fyText;
+      }
+
+      /* --------------------------------------------------------------------------
+         PHASE 6A: BRANCH PERFORMANCE (?action=getBranchAnalysis)
+         -------------------------------------------------------------------------- */
+      function normalizeBranchAnalysisResponse(raw) {
+        if (isFailurePayload(raw)) {
+          const err = new Error(extractErrorMessage(raw, 'Unable to load Branch Analysis from Apps Script API.'));
+          err.isAuthDenied = isAuthFailurePayload(raw);
+          throw err;
+        }
+        const d = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+        const rawBranches = Array.isArray(d.branches) ? d.branches : [];
+        const rawCounts = Array.isArray(d.branchDealerCount) ? d.branchDealerCount : [];
+        const rawTrend = Array.isArray(d.monthlyTrend) ? d.monthlyTrend : [];
+
+        const countMap = new Map();
+        rawCounts.forEach((c) => {
+          const key = String(c?.name ?? c?.branch ?? '').trim();
+          const dealers = toFiniteNumber(c?.dealers ?? c?.dealerCount ?? c?.count);
+          if (key && dealers !== null) countMap.set(key.toLowerCase(), Math.round(dealers));
+        });
+
+        const branches = rawBranches
+          .map((b) => {
+            const name = String(b?.name ?? b?.branch ?? 'Unclassified').trim() || 'Unclassified';
+            const sales = toFiniteNumber(b?.sales ?? b?.qty ?? b?.totalSales ?? b?.value) ?? 0;
+            const explicitDealers = toFiniteNumber(b?.dealers ?? b?.dealerCount ?? b?.count);
+            const dealers = explicitDealers !== null ? Math.round(explicitDealers) : (countMap.get(name.toLowerCase()) ?? 0);
+            const yoy = toFiniteNumber(b?.yoyGrowth ?? b?.yoy ?? b?.growthPct);
+            return {
+              name,
+              sales,
+              dealers,
+              avgSales: dealers > 0 ? sales / dealers : null,
+              yoy,
+            };
+          })
+          .sort((a, b) => b.sales - a.sales);
+
+        const totalSales = branches.reduce((sum, b) => sum + b.sales, 0);
+        const enrichedBranches = branches.map((b) => ({
+          ...b,
+          sharePct: totalSales !== 0 ? (b.sales / totalSales) * 100 : 0,
+        }));
+
+        return {
+          branches: enrichedBranches,
+          totalSales,
+          monthlyTrend: rawTrend,
+        };
+      }
+
+      function paintBranchPerformanceLoading() {
+        const cardsEl = document.getElementById('branch-summary-cards');
+        const listEl = document.getElementById('branch-ranking-list');
+        if (cardsEl) {
+          cardsEl.innerHTML = Array.from({ length: 4 })
+            .map(
+              () => `
+              <article class="kpi-card">
+                <div class="skeleton-bar" style="width: 55%"></div>
+                <div class="skeleton-bar" style="width: 75%; height: 24px"></div>
+                <div class="skeleton-bar" style="width: 85%"></div>
+              </article>`
+            )
+            .join('');
+        }
+        if (listEl) {
+          listEl.innerHTML = Array.from({ length: 4 })
+            .map(() => '<div class="skeleton-bar" style="width: 100%; height: 42px"></div>')
+            .join('');
+        }
+      }
+
+      function paintBranchPerformance(data, errorMessage = '') {
+        const cardsEl = document.getElementById('branch-summary-cards');
+        const listEl = document.getElementById('branch-ranking-list');
+        const chartTitleEl = document.getElementById('branch-chart-title');
+        const periodCaption = getActivePeriodSummaryCaption();
+
+        if (chartTitleEl) {
+          chartTitleEl.textContent = `Monthly Branch Sales Trends · ${periodCaption} (Nos.)`;
+        }
+
+        if (errorMessage) {
+          if (cardsEl) {
+            cardsEl.innerHTML = `
+              <article class="card" style="grid-column: 1 / -1">
+                <div class="state-box">
+                  <span class="material-symbols-outlined" style="font-size: 30px; color: var(--light-error)" aria-hidden="true">error</span>
+                  <p style="color: var(--light-error); font-weight: 600">${escapeHtml(errorMessage)}</p>
+                  <button type="button" id="branch-retry-btn" class="btn btn-secondary">Retry</button>
+                </div>
+              </article>
+            `;
+            document.getElementById('branch-retry-btn')?.addEventListener('click', () => {
+              loadBranchPerformance({ forceRefresh: true });
+            });
+          }
+          if (listEl) listEl.innerHTML = '<p class="card-subtitle">Unable to load branch rankings.</p>';
+          renderChart('branch-trend-chart', { type: 'line', data: { labels: [], datasets: [] }, options: { responsive: true, maintainAspectRatio: false } });
+          return;
+        }
+
+        const branches = data?.branches || [];
+        const monthlyTrend = data?.monthlyTrend || [];
+
+        if (branches.length === 0) {
+          if (cardsEl) {
+            cardsEl.innerHTML = `
+              <article class="card" style="grid-column: 1 / -1">
+                <div class="state-box">
+                  <p>No branch sales records match the active global filters (${escapeHtml(periodCaption)}).</p>
+                </div>
+              </article>
+            `;
+          }
+          if (listEl) listEl.innerHTML = '<p class="card-subtitle">No branches match the active filters.</p>';
+          renderChart('branch-trend-chart', { type: 'line', data: { labels: [], datasets: [] }, options: { responsive: true, maintainAspectRatio: false } });
+          return;
+        }
+
+        // 1. Branch Comparison KPI Cards
+        if (cardsEl) {
+          cardsEl.innerHTML = branches
+            .map((b) => {
+              const neg = b.sales < 0;
+              const avgStr = b.avgSales !== null ? formatQty(b.avgSales) : 'N/A';
+              return `
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="card-title" style="font-size: 14px">${escapeHtml(b.name)}</span>
+                    <span class="badge badge-info tabular-nums">${b.sharePct.toFixed(1)}% Share</span>
+                  </div>
+                  <div>
+                    <p class="kpi-value tabular-nums${neg ? ' is-error' : ''}">${escapeHtml(formatQty(b.sales))}</p>
+                    <p class="kpi-meta tabular-nums">${b.dealers.toLocaleString('en-IN')} Dealers · Avg ${escapeHtml(avgStr)}</p>
+                  </div>
+                </article>
+              `;
+            })
+            .join('');
+        }
+
+        // 2. Branch Ranking List
+        if (listEl) {
+          listEl.innerHTML = branches
+            .map((b, idx) => {
+              const neg = b.sales < 0;
+              const avgStr = b.avgSales !== null ? formatQty(b.avgSales) : 'N/A';
+              const badgeHtml =
+                b.yoy !== null
+                  ? `<span class="badge ${b.yoy < 0 ? 'badge-error' : 'badge-success'} tabular-nums">${escapeHtml(formatSignedPercent(b.yoy))}</span>`
+                  : `<span class="badge badge-info tabular-nums">${b.sharePct.toFixed(1)}%</span>`;
+              return `
+                <div class="sub-surface-row">
+                  <div style="min-width: 0">
+                    <div style="font-weight: 600; color: var(--light-primary)">#${idx + 1} · ${escapeHtml(b.name)}</div>
+                    <div class="card-subtitle tabular-nums">${b.dealers.toLocaleString('en-IN')} Dealers · Avg ${escapeHtml(avgStr)}</div>
+                  </div>
+                  <div style="text-align: right; flex-shrink: 0">
+                    <div class="tabular-nums" style="font-weight: 700; color: ${neg ? 'var(--light-error)' : 'var(--light-primary)'}">
+                      ${escapeHtml(formatQty(b.sales))}
+                    </div>
+                    <div style="margin-top: 2px">${badgeHtml}</div>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        // 3. Multi-Branch Monthly Sales Trend Line Chart
+        const palette = ['#003b73', '#0097e0', '#137333', '#9a5b00', '#6b4c9a', '#006496', '#ba1a1a', '#434750'];
+        const topSeriesBranches = branches.slice(0, 8);
+        const trendLabels = monthlyTrend.map((m) => String(m?.label ?? m?.month ?? '').trim());
+        const datasets = topSeriesBranches.map((b, idx) => ({
+          label: b.name,
+          data: monthlyTrend.map((m) => toFiniteNumber(m?.[b.name]) ?? 0),
+          borderColor: palette[idx % palette.length],
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          pointRadius: 2.5,
+          pointHoverRadius: 4.5,
+          tension: 0.25,
+          fill: false,
+        }));
+        const allVals = datasets.flatMap((ds) => ds.data);
+        const hasNeg = allVals.some((v) => v < 0);
+
         renderChart('branch-trend-chart', {
           type: 'line',
-          data: { labels: FY_MONTH_ORDER, datasets: [] },
-          options: { responsive: true, maintainAspectRatio: false },
+          data: { labels: trendLabels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                display: datasets.length > 0,
+                position: 'bottom',
+                labels: { boxWidth: 10, font: BASE_FONT, color: '#434750' },
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ${formatQty(ctx.parsed.y)}`,
+                },
+              },
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750' } },
+              y: {
+                beginAtZero: !hasNeg,
+                grid: { color: '#E2E8F0' },
+                ticks: { font: BASE_FONT, color: '#434750', callback: (val) => formatAxisQty(val) },
+              },
+            },
+          },
         });
       }
 
-      function renderCategoryAnalysis() {
-        document.getElementById('category-cards-grid').innerHTML = `
-          <article class="card" style="grid-column: 1 / -1">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">Category Analytics Pending Phase 6</h2>
-                <p class="card-subtitle">Dealer Category 1 &amp; 2, Tier &amp; DSP breakdowns will load via <code>?action=getCategoryAnalysis</code>.</p>
-              </div>
-              <span class="badge badge-info">Phase 6</span>
-            </div>
-          </article>
-        `;
+      async function loadBranchPerformance({ forceRefresh = false } = {}) {
+        if (!STATE.auth.authenticated) return;
+        const params = buildGlobalFilterParams();
+        const cacheKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(params)}`;
+
+        if (!forceRefresh && STATE.branchCache.has(cacheKey)) {
+          paintBranchPerformance(STATE.branchCache.get(cacheKey));
+          return;
+        }
+
+        const reqId = ++STATE.branchReqSeq;
+        paintBranchPerformanceLoading();
+
+        try {
+          const res = await jsonpRequest(API_ACTIONS.getBranchAnalysis, params);
+          if (reqId !== STATE.branchReqSeq) return;
+          const normalized = normalizeBranchAnalysisResponse(res);
+          STATE.branchCache.set(cacheKey, normalized);
+          paintBranchPerformance(normalized);
+        } catch (err) {
+          if (reqId !== STATE.branchReqSeq) return;
+          if (err?.isAuthDenied) {
+            STATE.auth.authenticated = false;
+            STATE.auth.accessDenied = true;
+            showBootState('access-denied', 'Access Denied', err.message);
+            return;
+          }
+          paintBranchPerformance(null, err?.message || 'Failed to load Branch Performance analytics.');
+        }
+      }
+
+      function renderBranchPerformance() {
+        return loadBranchPerformance();
+      }
+
+      /* --------------------------------------------------------------------------
+         PHASE 6B: CATEGORY ANALYSIS (?action=getCategoryAnalysis)
+         -------------------------------------------------------------------------- */
+      function normalizeCategoryAnalysisResponse(raw) {
+        if (isFailurePayload(raw)) {
+          const err = new Error(extractErrorMessage(raw, 'Unable to load Category Analysis from Apps Script API.'));
+          err.isAuthDenied = isAuthFailurePayload(raw);
+          throw err;
+        }
+        const d = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+        const normalizeBucket = (arr) => {
+          const rows = (Array.isArray(arr) ? arr : [])
+            .map((item) => ({
+              name: String(item?.name ?? item?.category ?? 'Unclassified').trim() || 'Unclassified',
+              sales: toFiniteNumber(item?.sales ?? item?.qty ?? item?.value) ?? 0,
+            }))
+            .sort((a, b) => b.sales - a.sales);
+          const total = rows.reduce((sum, r) => sum + r.sales, 0);
+          return rows.map((r) => ({
+            ...r,
+            sharePct: total !== 0 ? (r.sales / total) * 100 : 0,
+          }));
+        };
+
+        return {
+          dealerCategory1: normalizeBucket(d.dealerCategory1),
+          dealerCategory2: normalizeBucket(d.dealerCategory2),
+          raSchemeCategory: normalizeBucket(d.raSchemeCategory),
+          tierCategory: normalizeBucket(d.tierCategory),
+          dsp: normalizeBucket(d.dsp),
+          saCategory: normalizeBucket(d.saCategory),
+        };
+      }
+
+      function paintCategoryAnalysisLoading() {
+        const gridEl = document.getElementById('category-cards-grid');
+        if (gridEl) {
+          gridEl.innerHTML = Array.from({ length: 3 })
+            .map(
+              () => `
+              <article class="card">
+                <div class="skeleton-bar" style="width: 60%"></div>
+                <div class="skeleton-bar" style="width: 100%; height: 18px"></div>
+                <div class="skeleton-bar" style="width: 85%; height: 18px"></div>
+                <div class="skeleton-bar" style="width: 70%; height: 18px"></div>
+              </article>`
+            )
+            .join('');
+        }
+      }
+
+      function paintCategoryAnalysis(data, errorMessage = '') {
+        const gridEl = document.getElementById('category-cards-grid');
+        const periodCaption = getActivePeriodSummaryCaption();
+
+        if (errorMessage) {
+          if (gridEl) {
+            gridEl.innerHTML = `
+              <article class="card" style="grid-column: 1 / -1">
+                <div class="state-box">
+                  <span class="material-symbols-outlined" style="font-size: 30px; color: var(--light-error)" aria-hidden="true">error</span>
+                  <p style="color: var(--light-error); font-weight: 600">${escapeHtml(errorMessage)}</p>
+                  <button type="button" id="category-retry-btn" class="btn btn-secondary">Retry</button>
+                </div>
+              </article>
+            `;
+            document.getElementById('category-retry-btn')?.addEventListener('click', () => {
+              loadCategoryAnalysis({ forceRefresh: true });
+            });
+          }
+          renderChart('category-comparison-chart', { type: 'bar', data: { labels: [], datasets: [] }, options: { responsive: true, maintainAspectRatio: false } });
+          return;
+        }
+
+        const dimensions = [
+          { title: 'Dealer Category 1', subtitle: `${periodCaption} · Primary channel split`, rows: data?.dealerCategory1 || [] },
+          { title: 'Dealer Category 2', subtitle: `${periodCaption} · Secondary channel split`, rows: data?.dealerCategory2 || [] },
+          { title: 'RA Scheme Category', subtitle: `${periodCaption} · Scheme classification`, rows: data?.raSchemeCategory || [] },
+          { title: 'Tier Category', subtitle: `${periodCaption} · Dealer tier split`, rows: data?.tierCategory || [] },
+          { title: 'DSP Status', subtitle: `${periodCaption} · DSP vs Non-DSP quantity`, rows: data?.dsp || [] },
+          { title: 'SA Category (Master Analytics)', subtitle: `${periodCaption} · SA classification`, rows: data?.saCategory || [] },
+        ];
+
+        const palette = ['#003b73', '#0097e0', '#006496', '#137333', '#52658c', '#9a5b00'];
+
+        if (gridEl) {
+          gridEl.innerHTML = dimensions
+            .map((dim) => {
+              const itemsHtml =
+                dim.rows.length === 0
+                  ? '<p class="card-subtitle">No records for active filters.</p>'
+                  : dim.rows
+                      .slice(0, 8)
+                      .map((item, idx) => {
+                        const pct = Math.max(0, Math.min(100, Math.abs(item.sharePct)));
+                        const neg = item.sales < 0;
+                        const color = neg ? 'var(--light-error)' : palette[idx % palette.length];
+                        return `
+                          <div class="progress-item">
+                            <div class="progress-row-head">
+                              <span style="font-weight: 600; color: var(--light-on-surface)">${escapeHtml(item.name)}</span>
+                              <span class="tabular-nums" style="font-weight: 600; color: ${neg ? 'var(--light-error)' : 'var(--light-primary)'}">
+                                ${escapeHtml(formatQty(item.sales))} · ${item.sharePct.toFixed(1)}%
+                              </span>
+                            </div>
+                            <div class="progress-track">
+                              <div class="progress-fill" style="width: ${pct.toFixed(1)}%; background-color: ${color}"></div>
+                            </div>
+                          </div>
+                        `;
+                      })
+                      .join('');
+              return `
+                <article class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">${escapeHtml(dim.title)}</h2>
+                      <p class="card-subtitle">${escapeHtml(dim.subtitle)}</p>
+                    </div>
+                    <span class="badge badge-neutral tabular-nums">${dim.rows.length}</span>
+                  </div>
+                  <div class="progress-list">${itemsHtml}</div>
+                </article>
+              `;
+            })
+            .join('');
+        }
+
+        // Comparison Bar Chart: Dealer Category 1 & Tier Category
+        const cat1Items = (data?.dealerCategory1 || []).slice(0, 8).map((r) => ({
+          label: `Cat 1 · ${r.name}`,
+          sales: r.sales,
+          sharePct: r.sharePct,
+          group: 'Cat 1',
+        }));
+        const tierItems = (data?.tierCategory || []).slice(0, 8).map((r) => ({
+          label: `Tier · ${r.name}`,
+          sales: r.sales,
+          sharePct: r.sharePct,
+          group: 'Tier',
+        }));
+        const combined = [...cat1Items, ...tierItems];
+        const values = combined.map((c) => c.sales);
+        const hasNeg = values.some((v) => v < 0);
+
         renderChart('category-comparison-chart', {
           type: 'bar',
-          data: { labels: [], datasets: [] },
-          options: { responsive: true, maintainAspectRatio: false },
+          data: {
+            labels: combined.map((c) => c.label),
+            datasets: combined.length
+              ? [
+                  {
+                    label: 'Sales Quantity (Nos.)',
+                    data: values,
+                    backgroundColor: combined.map((c) =>
+                      c.sales < 0 ? '#ba1a1a' : c.group === 'Cat 1' ? '#003b73' : '#0097e0'
+                    ),
+                    borderRadius: 4,
+                    barPercentage: 0.65,
+                  },
+                ]
+              : [],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const row = combined[ctx.dataIndex];
+                    return `${formatQty(row.sales)} (${row.sharePct.toFixed(1)}% within ${row.group})`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                beginAtZero: !hasNeg,
+                grid: { color: '#E2E8F0' },
+                ticks: { font: BASE_FONT, color: '#434750', callback: (val) => formatAxisQty(val) },
+              },
+              y: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750' } },
+            },
+          },
         });
+      }
+
+      async function loadCategoryAnalysis({ forceRefresh = false } = {}) {
+        if (!STATE.auth.authenticated) return;
+        const params = buildGlobalFilterParams();
+        const cacheKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(params)}`;
+
+        if (!forceRefresh && STATE.categoryCache.has(cacheKey)) {
+          paintCategoryAnalysis(STATE.categoryCache.get(cacheKey));
+          return;
+        }
+
+        const reqId = ++STATE.categoryReqSeq;
+        paintCategoryAnalysisLoading();
+
+        try {
+          const res = await jsonpRequest(API_ACTIONS.getCategoryAnalysis, params);
+          if (reqId !== STATE.categoryReqSeq) return;
+          const normalized = normalizeCategoryAnalysisResponse(res);
+          STATE.categoryCache.set(cacheKey, normalized);
+          paintCategoryAnalysis(normalized);
+        } catch (err) {
+          if (reqId !== STATE.categoryReqSeq) return;
+          if (err?.isAuthDenied) {
+            STATE.auth.authenticated = false;
+            STATE.auth.accessDenied = true;
+            showBootState('access-denied', 'Access Denied', err.message);
+            return;
+          }
+          paintCategoryAnalysis(null, err?.message || 'Failed to load Category Analysis.');
+        }
+      }
+
+      function renderCategoryAnalysis() {
+        return loadCategoryAnalysis();
       }
 
       function renderMonthlySalesModule() {
@@ -5494,35 +5951,569 @@
         );
       }
 
-      function renderDealerProfile() {
-        document.getElementById('prof-code').textContent = STATE.selectedDealerCode || 'Select Dealer';
-        document.getElementById('prof-tier').textContent = 'Phase 5';
-        document.getElementById('prof-dsp').textContent = 'Live API';
-        document.getElementById('prof-name').textContent = 'Dealer Profile Pending Phase 5';
-        document.getElementById('prof-location').textContent =
-          'Select a dealer to query ?action=getDealerProfile in Phase 5.';
+      /* --------------------------------------------------------------------------
+         PHASE 5: DEALER PROFILE (?action=getDealerProfile)
+         -------------------------------------------------------------------------- */
+      function normalizeDealerProfileResponse(raw) {
+        if (isFailurePayload(raw)) {
+          const err = new Error(extractErrorMessage(raw, 'Unable to load Dealer Profile from Apps Script API.'));
+          err.isAuthDenied = isAuthFailurePayload(raw);
+          throw err;
+        }
+        const d = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+        const dealerRaw = d.dealer && typeof d.dealer === 'object' ? d.dealer : d;
+        const code = String(dealerRaw['Dealer Code'] ?? dealerRaw.dealerCode ?? '').trim();
+        const name = String(dealerRaw.Dealer ?? dealerRaw.dealerName ?? dealerRaw.name ?? code).trim();
+        const branch = String(dealerRaw.Branch ?? dealerRaw.branch ?? '').trim();
+        const zone = String(dealerRaw.Zone ?? dealerRaw.zone ?? '').trim();
+        const city = String(dealerRaw.City ?? dealerRaw.city ?? '').trim();
+        const district = String(dealerRaw.District ?? dealerRaw.district ?? '').trim();
+        const pincode = String(dealerRaw.Pincode ?? dealerRaw.pincode ?? '').trim();
+        const cat1 = String(dealerRaw['Dealer Category 1'] ?? dealerRaw.dealerCategory1 ?? '').trim();
+        const cat2 = String(dealerRaw['Dealer Category 2'] ?? dealerRaw.dealerCategory2 ?? '').trim();
+        const raScheme = String(dealerRaw['RA Scheme Category'] ?? dealerRaw.raSchemeCategory ?? '').trim();
+        const saCat = String(dealerRaw['SA Category'] ?? dealerRaw.saCategory ?? '').trim();
+        const tier = String(dealerRaw['Tier Category'] ?? dealerRaw.tierCategory ?? '').trim();
+        const history = String(dealerRaw['History with DAIPL'] ?? dealerRaw.historyWithDaipl ?? '').trim();
+        const dsp = String(dealerRaw.DSP ?? dealerRaw.dsp ?? '').trim();
+        const noDsp = toFiniteNumber(dealerRaw['No of DSPs'] ?? dealerRaw.noOfDsps);
+
+        const monthlySales = (Array.isArray(d.monthlySales) ? d.monthlySales : [])
+          .map((m) => {
+            const parsed = parseDateHeaderEntry(m?.month || m?.label || '');
+            const monthShort = parsed ? parsed.monthLabel : String(m?.label || '').slice(0, 3);
+            const fy = String(m?.financialYear || parsed?.fyKey?.replace(/^FY/i, '20') || '').trim();
+            return {
+              monthKey: String(m?.month || ''),
+              label: String(m?.label || m?.month || ''),
+              monthShort,
+              financialYear: fy,
+              sales: toFiniteNumber(m?.sales ?? m?.qty) ?? 0,
+            };
+          });
+
+        const financialYearSales = (Array.isArray(d.financialYearSales) ? d.financialYearSales : [])
+          .map((item) => ({
+            fy: String(item?.financialYear ?? item?.fy ?? '').trim(),
+            sales: toFiniteNumber(item?.sales ?? item?.qty) ?? 0,
+          }))
+          .filter((x) => x.fy)
+          .sort((a, b) => a.fy.localeCompare(b.fy));
+
+        const lifetimeSales =
+          toFiniteNumber(d.lifetimeSales ?? d.totalRA ?? dealerRaw['Total-RA']) ??
+          monthlySales.reduce((sum, m) => sum + m.sales, 0);
+
+        return {
+          dealer: {
+            code,
+            name,
+            branch,
+            zone,
+            city,
+            district,
+            pincode,
+            cat1,
+            cat2,
+            raScheme,
+            saCat,
+            tier,
+            history,
+            dsp,
+            noDsp: noDsp !== null ? Math.round(noDsp) : null,
+          },
+          monthlySales,
+          financialYearSales,
+          lifetimeSales,
+        };
+      }
+
+      function getPreviousFyKey(fyKey) {
+        const m = String(fyKey || '').match(/^(20\d{2})-(\d{2})$/);
+        if (!m) return '';
+        const prevStart = Number(m[1]) - 1;
+        return `${prevStart}-${String((prevStart + 1) % 100).padStart(2, '0')}`;
+      }
+
+      function ensureProfilePickerOption(code, name) {
+        const pickerEl = document.getElementById('profile-dealer-select');
+        if (!pickerEl || !code) return;
+        const exists = Array.from(pickerEl.options).some((o) => o.value === code);
+        if (!exists) {
+          const opt = document.createElement('option');
+          opt.value = code;
+          opt.textContent = name && name !== code ? `${code} · ${name}` : code;
+          pickerEl.appendChild(opt);
+        }
+        pickerEl.value = code;
+      }
+
+      function paintDealerProfileLoading(code) {
+        document.getElementById('prof-code').textContent = code || 'Loading…';
+        document.getElementById('prof-tier').textContent = 'Loading…';
+        document.getElementById('prof-dsp').textContent = '…';
+        document.getElementById('prof-dsp').className = 'badge badge-neutral';
+        document.getElementById('prof-name').textContent = 'Loading Dealer Profile…';
+        document.getElementById('prof-location').textContent = 'Querying ?action=getDealerProfile…';
         document.getElementById('prof-cum-sales').textContent = '—';
+        document.getElementById('prof-cum-sales').className = 'kpi-value tabular-nums';
         document.getElementById('prof-yoy').textContent = '—';
         document.getElementById('prof-yoy').className = 'kpi-value tabular-nums';
         ['prof-cat1', 'prof-cat2', 'prof-scheme-sa', 'prof-dsp-count', 'prof-history', 'prof-bench'].forEach((id) => {
           const el = document.getElementById(id);
-          if (el) el.textContent = '–';
+          if (el) el.textContent = '…';
         });
+        setPendingMessageTable('prof-history-tbody', 7, 'Loading monthly sales quantity history from Google Sheets…');
+      }
+
+      function paintDealerProfileError(message) {
+        document.getElementById('prof-name').textContent = 'Unable to load Dealer Profile';
+        document.getElementById('prof-location').textContent = message;
+        const tbody = document.getElementById('prof-history-tbody');
+        if (tbody) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7">
+                <div class="state-box">
+                  <span class="material-symbols-outlined" style="font-size: 28px; color: var(--light-error)" aria-hidden="true">error</span>
+                  <p style="color: var(--light-error); font-weight: 600">${escapeHtml(message)}</p>
+                  <button type="button" id="prof-retry-btn" class="btn btn-secondary">Retry</button>
+                </div>
+              </td>
+            </tr>
+          `;
+          document.getElementById('prof-retry-btn')?.addEventListener('click', () => {
+            loadDealerProfile({ forceRefresh: true });
+          });
+        }
+      }
+
+      function paintDealerProfile(profile, branchBenchmark = null) {
+        const { dealer, monthlySales, financialYearSales, lifetimeSales } = profile;
+        ensureProfilePickerOption(dealer.code, dealer.name);
+
+        // Header Identity & Badges
+        document.getElementById('prof-code').textContent = dealer.code || '—';
+        document.getElementById('prof-tier').textContent = dealer.tier || 'Unclassified';
+        const dspBadge = document.getElementById('prof-dsp');
+        const dspLower = dealer.dsp.toLowerCase();
+        if (dspLower === 'yes') {
+          dspBadge.className = 'badge badge-success';
+          dspBadge.textContent = 'DSP Active';
+        } else if (dspLower === 'no') {
+          dspBadge.className = 'badge badge-neutral';
+          dspBadge.textContent = 'Non-DSP';
+        } else {
+          dspBadge.className = 'badge badge-neutral';
+          dspBadge.textContent = dealer.dsp || 'DSP N/A';
+        }
+        document.getElementById('prof-name').textContent = dealer.name || dealer.code;
+        const locParts = [
+          dealer.branch ? `${dealer.branch} Branch` : '',
+          dealer.city,
+          dealer.district && dealer.district !== dealer.city ? dealer.district : '',
+          dealer.pincode ? `PIN ${dealer.pincode}` : '',
+          dealer.zone ? `${dealer.zone} Zone` : '',
+        ].filter(Boolean);
+        document.getElementById('prof-location').textContent = locParts.join(' · ') || 'Location not specified';
+
+        // Cumulative Total-RA
+        const cumEl = document.getElementById('prof-cum-sales');
+        cumEl.textContent = formatQty(lifetimeSales);
+        cumEl.className = `kpi-value tabular-nums${lifetimeSales < 0 ? ' is-error' : ''}`;
+
+        // Active FY & Comparable YoY Calculation
+        const allFys = Array.from(new Set(monthlySales.map((m) => m.financialYear).filter(Boolean))).sort();
+        const selectedFy =
+          STATE.filters.fy && STATE.filters.fy !== 'ALL' && allFys.includes(STATE.filters.fy)
+            ? STATE.filters.fy
+            : allFys[allFys.length - 1] || '';
+        const prevFy = getPreviousFyKey(selectedFy);
+
+        const byFyMonth = new Map();
+        const fyMonthCounts = new Map();
+        monthlySales.forEach((m) => {
+          if (!m.financialYear || !m.monthShort) return;
+          if (!byFyMonth.has(m.financialYear)) byFyMonth.set(m.financialYear, new Map());
+          byFyMonth.get(m.financialYear).set(m.monthShort, m.sales);
+          fyMonthCounts.set(m.financialYear, (fyMonthCounts.get(m.financialYear) || 0) + 1);
+        });
+
+        const curFyMap = byFyMonth.get(selectedFy) || new Map();
+        const prevFyMap = byFyMonth.get(prevFy) || new Map();
+        let curComparableSum = 0;
+        let prevComparableSum = 0;
+        let hasComparableMonths = false;
+        FY_MONTH_ORDER.forEach((mShort) => {
+          if (curFyMap.has(mShort)) {
+            curComparableSum += curFyMap.get(mShort);
+            if (prevFyMap.has(mShort)) {
+              prevComparableSum += prevFyMap.get(mShort);
+              hasComparableMonths = true;
+            }
+          }
+        });
+        const yoyPct =
+          hasComparableMonths && prevComparableSum !== 0
+            ? ((curComparableSum - prevComparableSum) / Math.abs(prevComparableSum)) * 100
+            : null;
+
+        document.getElementById('prof-yoy-label').textContent = selectedFy ? `FY ${selectedFy} Comparable YoY` : 'Selected FY YoY';
+        const yoyEl = document.getElementById('prof-yoy');
+        yoyEl.textContent = formatSignedPercent(yoyPct);
+        yoyEl.className = `kpi-value tabular-nums${yoyPct === null ? '' : yoyPct < 0 ? ' is-error' : ' is-success'}`;
+
+        // Master Metadata Grid
+        document.getElementById('prof-cat1').textContent = dealer.cat1 || '–';
+        document.getElementById('prof-cat2').textContent = dealer.cat2 || '–';
+        document.getElementById('prof-scheme-sa').textContent =
+          [dealer.raScheme, dealer.saCat].filter(Boolean).join(' / ') || '–';
+        document.getElementById('prof-dsp-count').textContent =
+          dealer.noDsp !== null ? dealer.noDsp.toLocaleString('en-IN') : '–';
+        document.getElementById('prof-history').textContent = dealer.history || '–';
+
+        // vs Branch Average KPI
+        const benchEl = document.getElementById('prof-bench');
+        if (branchBenchmark && typeof branchBenchmark.branchAvgTotal === 'number' && branchBenchmark.branchAvgTotal !== 0) {
+          const diffPct =
+            ((curComparableSum - branchBenchmark.branchAvgTotal) / Math.abs(branchBenchmark.branchAvgTotal)) * 100;
+          benchEl.textContent = `${formatSignedPercent(diffPct)} (${formatQty(branchBenchmark.branchAvgTotal)} avg)`;
+          benchEl.style.color = diffPct < 0 ? 'var(--light-error)' : 'var(--success)';
+        } else {
+          benchEl.textContent = 'N/A';
+          benchEl.style.color = 'var(--light-on-surface-variant)';
+        }
+
+        // Chart 1: Monthly Sales Trend vs Branch Average (Selected FY)
+        const activeMonths = FY_MONTH_ORDER.filter((mShort) => curFyMap.has(mShort));
+        const chartLabels = activeMonths.length > 0 ? activeMonths : FY_MONTH_ORDER;
+        const dealerSeries = chartLabels.map((mShort) => (curFyMap.has(mShort) ? curFyMap.get(mShort) : null));
+        const hasBranchSeries = Boolean(branchBenchmark && branchBenchmark.monthlyAvgMap && branchBenchmark.monthlyAvgMap.size > 0);
+        const branchSeries = hasBranchSeries
+          ? chartLabels.map((mShort) => (branchBenchmark.monthlyAvgMap.has(mShort) ? branchBenchmark.monthlyAvgMap.get(mShort) : null))
+          : chartLabels.map((mShort) => (prevFyMap.has(mShort) ? prevFyMap.get(mShort) : null));
+        const hasSecondarySeries = branchSeries.some((v) => typeof v === 'number' && Number.isFinite(v));
+        const allTrendVals = [...dealerSeries, ...branchSeries].filter((v) => typeof v === 'number' && Number.isFinite(v));
+        const hasNegTrend = allTrendVals.some((v) => v < 0);
+
         renderChart('prof-trend-chart', {
           type: 'line',
-          data: { labels: FY_MONTH_ORDER, datasets: [] },
-          options: { responsive: true, maintainAspectRatio: false },
+          data: {
+            labels: chartLabels,
+            datasets: [
+              {
+                label: `Dealer (FY ${selectedFy || 'Selected'})`,
+                data: dealerSeries,
+                borderColor: '#003b73',
+                backgroundColor: 'rgba(0, 59, 115, 0.08)',
+                borderWidth: 2.5,
+                pointRadius: 3,
+                tension: 0.25,
+                fill: true,
+              },
+              ...(hasSecondarySeries
+                ? [
+                    {
+                      label: hasBranchSeries
+                        ? `${dealer.branch} Branch Avg / Dealer`
+                        : `Dealer Prior FY (${prevFy})`,
+                      data: branchSeries,
+                      borderColor: '#0097e0',
+                      backgroundColor: 'transparent',
+                      borderWidth: 2,
+                      borderDash: [5, 4],
+                      pointRadius: 2.5,
+                      tension: 0.25,
+                      fill: false,
+                    },
+                  ]
+                : []),
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                display: true,
+                position: 'bottom',
+                labels: { boxWidth: 10, font: BASE_FONT, color: '#434750' },
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const v = ctx.parsed.y;
+                    return v === null || Number.isNaN(v) ? `${ctx.dataset.label}: N/A` : `${ctx.dataset.label}: ${formatQty(v)}`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750' } },
+              y: {
+                beginAtZero: !hasNegTrend,
+                grid: { color: '#E2E8F0' },
+                ticks: { font: BASE_FONT, color: '#434750', callback: (val) => formatAxisQty(val) },
+              },
+            },
+          },
         });
+
+        // Chart 2: Financial-Year-Wise Sales (Nos.)
+        const fyChartLabels = financialYearSales.map((x) => {
+          const cnt = fyMonthCounts.get(x.fy) || 12;
+          return cnt < 12 ? `FY ${x.fy} (YTD)` : `FY ${x.fy}`;
+        });
+        const fyChartVals = financialYearSales.map((x) => x.sales);
+        const hasNegFyChart = fyChartVals.some((v) => v < 0);
+
         renderChart('prof-fy-chart', {
           type: 'bar',
-          data: { labels: [], datasets: [] },
-          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false },
+          data: {
+            labels: fyChartLabels,
+            datasets: fyChartVals.length
+              ? [
+                  {
+                    label: 'FY Sales (Nos.)',
+                    data: fyChartVals,
+                    backgroundColor: financialYearSales.map((x, idx) =>
+                      x.sales < 0
+                        ? '#ba1a1a'
+                        : x.fy === selectedFy || idx === financialYearSales.length - 1
+                          ? '#0097e0'
+                          : '#003b73'
+                    ),
+                    borderRadius: 4,
+                    barPercentage: 0.65,
+                  },
+                ]
+              : [],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => formatQty(ctx.parsed.x),
+                },
+              },
+            },
+            scales: {
+              x: {
+                beginAtZero: !hasNegFyChart,
+                grid: { color: '#E2E8F0' },
+                ticks: { font: BASE_FONT, color: '#434750', callback: (val) => formatAxisQty(val) },
+              },
+              y: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750' } },
+            },
+          },
         });
-        setPendingMessageTable(
-          'prof-history-tbody',
-          7,
-          'Dealer 68-month sales quantity history (Nos.) loads in Phase 5 via ?action=getDealerProfile.'
-        );
+
+        // Monthly Sales History Table (Dynamic FY columns from Apr 2021 onwards)
+        const tbody = document.getElementById('prof-history-tbody');
+        if (!tbody) return;
+        const thead = tbody.closest('table')?.querySelector('thead');
+        if (thead && allFys.length > 0) {
+          thead.innerHTML = `
+            <tr>
+              <th>Month</th>
+              ${allFys
+                .map((fy) => {
+                  const cnt = fyMonthCounts.get(fy) || 0;
+                  const label = cnt > 0 && cnt < 12 ? `FY ${fy} (YTD)` : `FY ${fy}`;
+                  const highlight = fy === selectedFy ? ' style="color: var(--light-primary); font-weight: 700"' : '';
+                  return `<th class="text-right"${highlight}>${escapeHtml(label)}</th>`;
+                })
+                .join('')}
+            </tr>
+          `;
+        }
+
+        if (allFys.length === 0) {
+          setPendingMessageTable('prof-history-tbody', 7, 'No monthly sales history returned for this dealer.');
+          return;
+        }
+
+        const fyTotals = new Map();
+        allFys.forEach((fy) => fyTotals.set(fy, 0));
+
+        const rowsHtml = FY_MONTH_ORDER.map((mShort) => {
+          const cells = allFys
+            .map((fy) => {
+              const fyMap = byFyMonth.get(fy);
+              if (!fyMap || !fyMap.has(mShort)) {
+                return '<td class="text-right tabular-nums" style="color: var(--light-on-surface-variant)">—</td>';
+              }
+              const val = fyMap.get(mShort);
+              fyTotals.set(fy, (fyTotals.get(fy) || 0) + val);
+              const neg = val < 0;
+              return `<td class="text-right tabular-nums" style="${neg ? 'color: var(--light-error); font-weight: 600;' : ''}">${escapeHtml(formatQty(val))}</td>`;
+            })
+            .join('');
+          return `
+            <tr>
+              <td style="font-weight: 600">${escapeHtml(mShort)}</td>
+              ${cells}
+            </tr>
+          `;
+        }).join('');
+
+        const totalRowHtml = `
+          <tr style="background-color: var(--light-surface-low); font-weight: 700">
+            <td>Total (Nos.)</td>
+            ${allFys
+              .map((fy) => {
+                const tot = fyTotals.get(fy) || 0;
+                const neg = tot < 0;
+                return `<td class="text-right tabular-nums" style="color: ${neg ? 'var(--light-error)' : 'var(--light-primary)'}">${escapeHtml(formatQty(tot))}</td>`;
+              })
+              .join('')}
+          </tr>
+        `;
+
+        tbody.innerHTML = rowsHtml + totalRowHtml;
+      }
+
+      async function resolveInitialDealerCodeIfNeeded(reqId) {
+        const pickerEl = document.getElementById('profile-dealer-select');
+        const hasValidCode = STATE.selectedDealerCode && STATE.selectedDealerCode !== 'ALL';
+        const existingOpts = pickerEl
+          ? Array.from(pickerEl.options).filter((o) => o.value && o.value !== 'ALL' && !o.disabled)
+          : [];
+
+        if (hasValidCode && existingOpts.length > 0) {
+          return STATE.selectedDealerCode;
+        }
+
+        // Populate picker quickly from local caches if available
+        if (existingOpts.length === 0) {
+          let seedDealers = [];
+          if ((STATE.bootstrapMeta.catalog || []).length > 0) {
+            seedDealers = STATE.bootstrapMeta.catalog.slice(0, 200).map((c) => ({
+              value: c.dealer,
+              label: c.dealerLabel || c.dealer,
+            }));
+          } else if (Array.isArray(STATE.dp.records) && STATE.dp.records.length > 0) {
+            seedDealers = STATE.dp.records.map((r) => ({ value: r.code, label: `${r.code} · ${r.name}` }));
+          } else {
+            const listParams = { page: 1, pageSize: 200 };
+            if (STATE.filters.fy && STATE.filters.fy !== 'ALL') listParams.fy = STATE.filters.fy;
+            const listRes = await jsonpRequest(API_ACTIONS.getDealerList, listParams);
+            if (reqId !== STATE.profileReqSeq) return null;
+            if (!isFailurePayload(listRes)) {
+              const rows = extractDealerListArrayFromPayload(listRes).map(normalizeDealerListRecord).filter(Boolean);
+              seedDealers = rows.map((r) => ({ value: r.code, label: `${r.code} · ${r.name}` }));
+            }
+          }
+          if (seedDealers.length > 0 && pickerEl) {
+            populateSelect('profile-dealer-select', seedDealers, null);
+          }
+        }
+
+        if (hasValidCode) return STATE.selectedDealerCode;
+
+        const updatedOpts = pickerEl
+          ? Array.from(pickerEl.options).filter((o) => o.value && o.value !== 'ALL' && !o.disabled)
+          : [];
+        if (updatedOpts.length > 0) {
+          STATE.selectedDealerCode = updatedOpts[0].value;
+          pickerEl.value = STATE.selectedDealerCode;
+          return STATE.selectedDealerCode;
+        }
+        if (STATE.dashboardData?.topDealers?.length > 0 && STATE.dashboardData.topDealers[0].code) {
+          STATE.selectedDealerCode = STATE.dashboardData.topDealers[0].code;
+          return STATE.selectedDealerCode;
+        }
+        return '';
+      }
+
+      async function fetchBranchBenchmarkForProfile(branchName, fyKey) {
+        if (!branchName || !fyKey) return null;
+        try {
+          const reqParams = {
+            fy: fyKey,
+            financialYear: fyKey,
+            fyComparisonMode: 'matched_period',
+            branch: branchName,
+          };
+          const cacheKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(reqParams)}`;
+          let dash = STATE.dashboardCache.get(cacheKey);
+          if (!dash) {
+            const res = await jsonpRequest(API_ACTIONS.getDashboardData, reqParams);
+            if (isFailurePayload(res)) return null;
+            dash = normalizeDashboardResponse(res);
+            STATE.dashboardCache.set(cacheKey, dash);
+          }
+          const dealerCount = dash.kpis?.totalDealers;
+          const totalSales = dash.kpis?.totalSalesQty;
+          if (!dealerCount || dealerCount <= 0 || totalSales === null) return null;
+
+          const monthlyAvgMap = new Map();
+          (dash.monthlyTrend || []).forEach((m) => {
+            const parsed = parseDateHeaderEntry(m.label);
+            const mShort = parsed ? parsed.monthLabel : parseStandaloneMonthName(m.label) || String(m.label).slice(0, 3);
+            if (mShort && typeof m.currentSales === 'number') {
+              monthlyAvgMap.set(mShort, m.currentSales / dealerCount);
+            }
+          });
+          return {
+            branchAvgTotal: totalSales / dealerCount,
+            monthlyAvgMap,
+          };
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      async function loadDealerProfile({ forceRefresh = false } = {}) {
+        if (!STATE.auth.authenticated) return;
+        const reqId = ++STATE.profileReqSeq;
+        paintDealerProfileLoading(STATE.selectedDealerCode);
+
+        try {
+          const targetCode = await resolveInitialDealerCodeIfNeeded(reqId);
+          if (reqId !== STATE.profileReqSeq) return;
+          if (!targetCode) {
+            paintDealerProfileError('No authorised dealers found for your scope.');
+            return;
+          }
+
+          const cacheKey = `${getAuthScopeCachePrefix()}::${targetCode}`;
+          let profile = !forceRefresh ? STATE.profileCache.get(cacheKey) : null;
+          if (!profile) {
+            const res = await jsonpRequest(API_ACTIONS.getDealerProfile, { dealerCode: targetCode });
+            if (reqId !== STATE.profileReqSeq) return;
+            profile = normalizeDealerProfileResponse(res);
+            STATE.profileCache.set(cacheKey, profile);
+          }
+
+          const allFys = Array.from(new Set(profile.monthlySales.map((m) => m.financialYear).filter(Boolean))).sort();
+          const activeFy =
+            STATE.filters.fy && STATE.filters.fy !== 'ALL' && allFys.includes(STATE.filters.fy)
+              ? STATE.filters.fy
+              : allFys[allFys.length - 1] || '';
+
+          const benchmark = await fetchBranchBenchmarkForProfile(profile.dealer.branch, activeFy);
+          if (reqId !== STATE.profileReqSeq) return;
+          paintDealerProfile(profile, benchmark);
+        } catch (err) {
+          if (reqId !== STATE.profileReqSeq) return;
+          if (err?.isAuthDenied) {
+            STATE.auth.authenticated = false;
+            STATE.auth.accessDenied = true;
+            showBootState('access-denied', 'Access Denied', err.message);
+            return;
+          }
+          paintDealerProfileError(err?.message || 'Failed to load Dealer Profile.');
+        }
+      }
+
+      function renderDealerProfile() {
+        return loadDealerProfile();
       }
 
       function renderDataQuality() {
@@ -5657,12 +6648,12 @@
 
         // Render active module
         if (STATE.route === 'executive') return renderExecutiveDashboard(triggerKey);
-        if (STATE.route === 'dealer-performance') renderDealerPerformance();
-        else if (STATE.route === 'branch-performance') renderBranchPerformance();
-        else if (STATE.route === 'category-analysis') renderCategoryAnalysis();
-        else if (STATE.route === 'monthly-sales') renderMonthlySalesModule();
+        if (STATE.route === 'dealer-performance') return renderDealerPerformance();
+        if (STATE.route === 'branch-performance') return renderBranchPerformance();
+        if (STATE.route === 'category-analysis') return renderCategoryAnalysis();
+        if (STATE.route === 'monthly-sales') renderMonthlySalesModule();
         else if (STATE.route === 'dealer-ranking') renderDealerRankingModule();
-        else if (STATE.route === 'dealer-profile') renderDealerProfile();
+        else if (STATE.route === 'dealer-profile') return renderDealerProfile();
         else if (STATE.route === 'data-quality') renderDataQuality();
         else if (STATE.route === 'user-management') renderUserManagement();
         return Promise.resolve();
@@ -5690,6 +6681,9 @@
         STATE.dashboardCache.clear();
         STATE.filterOptionsCache.clear();
         STATE.dealerCatalogCache.clear();
+        STATE.branchCache.clear();
+        STATE.categoryCache.clear();
+        STATE.profileCache.clear();
         STATE.dp.pageCache.clear();
         STATE.dp.fullDatasetCache.clear();
         STATE.dp.records = [];
@@ -6084,7 +7078,9 @@
 
         // Dealer Profile Selector
         document.getElementById('profile-dealer-select').addEventListener('change', (e) => {
-          STATE.selectedDealerCode = e.target.value;
+          const val = e.target.value;
+          if (!val || val === 'ALL') return;
+          STATE.selectedDealerCode = val;
           renderDealerProfile();
         });
 
