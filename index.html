@@ -2900,12 +2900,14 @@
         const financialYearsRaw = d.financialYears || rawFilters.financialYears || d.fyList || [];
         let defaultFinancialYear = String(
           d.defaultFinancialYear ||
+            d.defaultFY ||
             d.defaultFy ||
             d.selectedFy ||
             d.currentFinancialYear ||
             d.currentFy ||
             d.activeFinancialYear ||
             rawFilters.defaultFinancialYear ||
+            rawFilters.defaultFY ||
             rawFilters.defaultFy ||
             ''
         ).trim();
@@ -3021,7 +3023,17 @@
           sortKey: 'periodSales',
           sortDir: -1,
           page: 1,
-          perPage: 8,
+          perPage: 50,
+          totalRecords: 0,
+          totalPages: 1,
+          records: [],
+          loading: false,
+          error: '',
+          reqSeq: 0,
+          searchTimer: null,
+          pageCache: new Map(),
+          fullDatasetCache: new Map(),
+          periodCaption: '',
         },
         selectedDealerCode: '',
         dqFilter: 'ALL',
@@ -3543,8 +3555,10 @@
           city: STATE.filters.city,
           district: STATE.filters.district,
           dealerCategory1: STATE.filters.cat1,
+          category1: STATE.filters.cat1,
           cat1: STATE.filters.cat1,
           dealerCategory2: STATE.filters.cat2,
+          category2: STATE.filters.cat2,
           cat2: STATE.filters.cat2,
           tierCategory: STATE.filters.tier,
           tier: STATE.filters.tier,
@@ -4027,15 +4041,16 @@
         if (f.city && f.city !== 'ALL') raw.city = f.city;
         if (f.district && f.district !== 'ALL') raw.district = f.district;
         if (f.dealer && f.dealer !== 'ALL') {
-          raw.dealer = f.dealer;
           raw.dealerCode = f.dealer;
         }
         if (f.cat1 && f.cat1 !== 'ALL') {
           raw.dealerCategory1 = f.cat1;
+          raw.category1 = f.cat1;
           raw.cat1 = f.cat1;
         }
         if (f.cat2 && f.cat2 !== 'ALL') {
           raw.dealerCategory2 = f.cat2;
+          raw.category2 = f.cat2;
           raw.cat2 = f.cat2;
         }
         if (f.tier && f.tier !== 'ALL') {
@@ -4947,16 +4962,473 @@
         return loadExecutiveDashboard({ triggerKey });
       }
 
-      function renderDealerPerformance() {
-        document.getElementById('dp-count-label').textContent = 'Phase 4 endpoint ready (?action=getDealerList)';
-        document.getElementById('dp-page-info').textContent = 'Page 1 of 1';
-        document.getElementById('dp-prev-btn').disabled = true;
-        document.getElementById('dp-next-btn').disabled = true;
-        setPendingMessageTable(
-          'dp-tbody',
-          13,
-          'Server-filtered & paginated dealer records will load in Phase 4 via ?action=getDealerList.'
+      function normalizeDealerListRecord(item) {
+        if (!item || typeof item !== 'object') return null;
+        const code = String(item['Dealer Code'] ?? item.dealerCode ?? item.code ?? '').trim();
+        if (!code) return null;
+        const name = String(item.Dealer ?? item.dealerName ?? item.dealer ?? item.name ?? '').trim() || code;
+        const branch = String(item.Branch ?? item.branch ?? '').trim();
+        const city = String(item.City ?? item.city ?? '').trim();
+        const cat1 = String(item['Dealer Category 1'] ?? item.dealerCategory1 ?? item.category1 ?? item.cat1 ?? '').trim();
+        const cat2 = String(item['Dealer Category 2'] ?? item.dealerCategory2 ?? item.category2 ?? item.cat2 ?? '').trim();
+        const raScheme = String(item['RA Scheme Category'] ?? item.raSchemeCategory ?? item.raCategory ?? item.raScheme ?? '').trim();
+        const saCat = String(item['SA Category'] ?? item.saCategory ?? item.saCat ?? '').trim();
+        const dsp = String(item.DSP ?? item.dsp ?? '').trim();
+        const noDsp = toFiniteNumber(item['No of DSPs'] ?? item.noOfDsps ?? item.noDsp ?? item.dspCount);
+        const tier = String(item['Tier Category'] ?? item.tierCategory ?? item.tier ?? '').trim();
+        const totalRA = toFiniteNumber(item['Total-RA'] ?? item.totalRA ?? item.lifetimeSales ?? item.totalSales);
+        const periodSales = toFiniteNumber(
+          item['Selected Period Sales'] ?? item.selectedPeriodSales ?? item.periodSales ?? item.sales
         );
+
+        return {
+          code,
+          name,
+          branch,
+          city,
+          cat1,
+          cat2,
+          raScheme,
+          saCat,
+          dsp,
+          noDsp: noDsp !== null ? Math.round(noDsp) : null,
+          tier,
+          totalRA,
+          periodSales,
+        };
+      }
+
+      function buildDealerListRequestParams({ page = 1, pageSize = STATE.dp.perPage } = {}) {
+        const dp = STATE.dp;
+        const f = STATE.filters;
+        const params = {
+          page,
+          pageSize,
+        };
+        if (f.fy && f.fy !== 'ALL') {
+          params.fy = f.fy;
+          params.financialYear = f.fy;
+        }
+        if (f.month && f.month !== 'ALL') {
+          const periodMeta = getSelectedPeriodMeta(f.month);
+          params.month = f.month;
+          params.period = periodMeta.code;
+          params.periodType = periodMeta.periodType;
+          if (periodMeta.months.length > 0) {
+            params.periodMonths = periodMeta.months.join(',');
+          }
+        }
+        if (dp.branch && dp.branch !== 'ALL') {
+          params.branch = dp.branch;
+        }
+        if (dp.cat1 && dp.cat1 !== 'ALL') {
+          params.category1 = dp.cat1;
+          params.dealerCategory1 = dp.cat1;
+          params.cat1 = dp.cat1;
+        }
+        if (dp.tier && dp.tier !== 'ALL') {
+          params.tier = dp.tier;
+          params.tierCategory = dp.tier;
+        }
+        if (dp.dsp && dp.dsp !== 'ALL') {
+          params.dsp = dp.dsp;
+        }
+        const searchTrimmed = String(dp.search || '').trim();
+        if (searchTrimmed) {
+          params.search = searchTrimmed;
+        }
+        return params;
+      }
+
+      function getActiveDpPeriodLabel() {
+        const fyEl = document.getElementById('filter-fy');
+        const fyText =
+          (fyEl && fyEl.selectedIndex >= 0 ? fyEl.options[fyEl.selectedIndex]?.textContent : '') ||
+          (STATE.filters.fy && STATE.filters.fy !== 'ALL' ? `FY ${STATE.filters.fy}` : 'All FYs');
+        const periodMeta = getSelectedPeriodMeta(STATE.filters.month);
+        return periodMeta.code !== 'ALL' ? `${fyText} · ${periodMeta.label}` : fyText;
+      }
+
+      function compareDealerRows(a, b, sortKey, sortDir) {
+        const dir = sortDir >= 0 ? 1 : -1;
+        if (sortKey === 'code') {
+          return a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' }) * dir;
+        }
+        if (sortKey === 'name') {
+          const cmp = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+          return (cmp !== 0 ? cmp : a.code.localeCompare(b.code)) * dir;
+        }
+        if (sortKey === 'totalRA') {
+          const av = typeof a.totalRA === 'number' ? a.totalRA : -Infinity;
+          const bv = typeof b.totalRA === 'number' ? b.totalRA : -Infinity;
+          if (av !== bv) return (av - bv) * dir;
+          return a.code.localeCompare(b.code);
+        }
+        const av = typeof a.periodSales === 'number' ? a.periodSales : -Infinity;
+        const bv = typeof b.periodSales === 'number' ? b.periodSales : -Infinity;
+        if (av !== bv) return (av - bv) * dir;
+        return a.code.localeCompare(b.code);
+      }
+
+      function updateDealerSortHeaders() {
+        const baseLabels = {
+          code: 'Dealer Code',
+          name: 'Dealer Name',
+          totalRA: 'Total-RA (Nos.)',
+          periodSales: 'Selected Period (Nos.)',
+        };
+        document.querySelectorAll('th[data-dp-sort]').forEach((th) => {
+          const key = th.getAttribute('data-dp-sort');
+          const base = baseLabels[key] || th.textContent.replace(/\s*[↕↑↓]\s*$/, '').trim();
+          const isSorted = STATE.dp.sortKey === key;
+          th.classList.toggle('is-sorted', isSorted);
+          const arrow = isSorted ? (STATE.dp.sortDir >= 0 ? '↑' : '↓') : '↕';
+          th.textContent = `${base} ${arrow}`;
+        });
+      }
+
+      function setDealerPerformanceLoadingUI() {
+        const countEl = document.getElementById('dp-count-label');
+        const pageEl = document.getElementById('dp-page-info');
+        const prevBtn = document.getElementById('dp-prev-btn');
+        const nextBtn = document.getElementById('dp-next-btn');
+        const tbody = document.getElementById('dp-tbody');
+        const periodLabel = getActiveDpPeriodLabel();
+
+        if (countEl) countEl.textContent = `Loading dealers from Google Sheets… · ${periodLabel}`;
+        if (pageEl) pageEl.textContent = `Page ${STATE.dp.page} of ${Math.max(1, STATE.dp.totalPages || 1)}`;
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = true;
+        if (tbody) {
+          const skeletonRows = Array.from({ length: 6 })
+            .map(
+              () => `
+              <tr>
+                <td><div class="skeleton-bar" style="width: 78px"></div></td>
+                <td><div class="skeleton-bar" style="width: 150px"></div></td>
+                <td><div class="skeleton-bar" style="width: 82px"></div></td>
+                <td><div class="skeleton-bar" style="width: 72px"></div></td>
+                <td><div class="skeleton-bar" style="width: 76px"></div></td>
+                <td><div class="skeleton-bar" style="width: 76px"></div></td>
+                <td><div class="skeleton-bar" style="width: 68px"></div></td>
+                <td><div class="skeleton-bar" style="width: 60px"></div></td>
+                <td><div class="skeleton-bar" style="width: 44px"></div></td>
+                <td><div class="skeleton-bar" style="width: 34px; margin-left: auto"></div></td>
+                <td><div class="skeleton-bar" style="width: 52px"></div></td>
+                <td><div class="skeleton-bar" style="width: 84px; margin-left: auto"></div></td>
+                <td><div class="skeleton-bar" style="width: 84px; margin-left: auto"></div></td>
+              </tr>`
+            )
+            .join('');
+          tbody.innerHTML = skeletonRows;
+        }
+      }
+
+      function paintDealerPerformance() {
+        const dp = STATE.dp;
+        const countEl = document.getElementById('dp-count-label');
+        const pageEl = document.getElementById('dp-page-info');
+        const prevBtn = document.getElementById('dp-prev-btn');
+        const nextBtn = document.getElementById('dp-next-btn');
+        const tbody = document.getElementById('dp-tbody');
+        const periodLabel = dp.periodCaption || getActiveDpPeriodLabel();
+
+        updateDealerSortHeaders();
+
+        if (dp.error) {
+          if (countEl) countEl.textContent = `Failed to load dealer directory · ${periodLabel}`;
+          if (pageEl) pageEl.textContent = 'Page 1 of 1';
+          if (prevBtn) prevBtn.disabled = true;
+          if (nextBtn) nextBtn.disabled = true;
+          if (tbody) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="13">
+                  <div class="state-box">
+                    <span class="material-symbols-outlined" style="font-size: 28px; color: var(--light-error)" aria-hidden="true">error</span>
+                    <p style="color: var(--light-error); font-weight: 600">${escapeHtml(dp.error)}</p>
+                    <button type="button" id="dp-retry-btn" class="btn btn-secondary">Retry</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+            document.getElementById('dp-retry-btn')?.addEventListener('click', () => {
+              loadDealerPerformance({ forceRefresh: true });
+            });
+          }
+          return;
+        }
+
+        const totalRecords = Math.max(0, Number(dp.totalRecords) || 0);
+        const totalPages = Math.max(1, Number(dp.totalPages) || 1);
+        const currentPage = Math.min(Math.max(1, Number(dp.page) || 1), totalPages);
+        const rows = Array.isArray(dp.records) ? dp.records : [];
+
+        if (totalRecords === 0 || rows.length === 0) {
+          if (countEl) countEl.textContent = `Showing 0 dealers · ${periodLabel}`;
+          if (pageEl) pageEl.textContent = 'Page 1 of 1';
+          if (prevBtn) prevBtn.disabled = true;
+          if (nextBtn) nextBtn.disabled = true;
+          setPendingMessageTable(
+            'dp-tbody',
+            13,
+            'No dealers match the active search or filter criteria.'
+          );
+          return;
+        }
+
+        const startIdx = (currentPage - 1) * dp.perPage + 1;
+        const endIdx = Math.min(totalRecords, startIdx + rows.length - 1);
+        if (countEl) {
+          countEl.textContent =
+            `Showing ${startIdx.toLocaleString('en-IN')}–${endIdx.toLocaleString('en-IN')} of ${totalRecords.toLocaleString('en-IN')} dealers · ${periodLabel}`;
+        }
+        if (pageEl) {
+          pageEl.textContent = `Page ${currentPage.toLocaleString('en-IN')} of ${totalPages.toLocaleString('en-IN')}`;
+        }
+        if (prevBtn) prevBtn.disabled = currentPage <= 1;
+        if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+
+        if (!tbody) return;
+        tbody.innerHTML = rows
+          .map((row) => {
+            const totalRaNeg = typeof row.totalRA === 'number' && row.totalRA < 0;
+            const periodNeg = typeof row.periodSales === 'number' && row.periodSales < 0;
+            const dspLower = row.dsp.toLowerCase();
+            const dspHtml =
+              dspLower === 'yes'
+                ? '<span class="badge badge-success">Yes</span>'
+                : dspLower === 'no'
+                  ? '<span class="badge badge-neutral">No</span>'
+                  : escapeHtml(row.dsp || '—');
+            const noDspStr = row.noDsp !== null ? row.noDsp.toLocaleString('en-IN') : '—';
+
+            return `
+              <tr class="clickable-row" data-dealer-code="${escapeHtml(row.code)}">
+                <td>
+                  <button type="button" class="dealer-link mono-code" data-dealer-code="${escapeHtml(row.code)}">
+                    ${escapeHtml(row.code)}
+                  </button>
+                </td>
+                <td>
+                  <button type="button" class="dealer-link" style="font-weight: 600" data-dealer-code="${escapeHtml(row.code)}">
+                    ${escapeHtml(row.name)}
+                  </button>
+                </td>
+                <td>${escapeHtml(row.branch || '—')}</td>
+                <td>${escapeHtml(row.city || '—')}</td>
+                <td>${escapeHtml(row.cat1 || '—')}</td>
+                <td>${escapeHtml(row.cat2 || '—')}</td>
+                <td>${escapeHtml(row.raScheme || '—')}</td>
+                <td>${escapeHtml(row.saCat || '—')}</td>
+                <td>${dspHtml}</td>
+                <td class="text-right tabular-nums">${escapeHtml(noDspStr)}</td>
+                <td><span class="badge badge-neutral">${escapeHtml(row.tier || '—')}</span></td>
+                <td class="text-right tabular-nums" style="color: ${totalRaNeg ? 'var(--light-error)' : 'var(--light-on-surface)'}">
+                  ${escapeHtml(formatQty(row.totalRA))}
+                </td>
+                <td class="text-right tabular-nums" style="font-weight: 600; color: ${periodNeg ? 'var(--light-error)' : 'var(--light-primary)'}">
+                  ${escapeHtml(formatQty(row.periodSales))}
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        tbody.querySelectorAll('tr[data-dealer-code]').forEach((tr) => {
+          tr.addEventListener('click', () => {
+            const code = tr.getAttribute('data-dealer-code');
+            if (code) navigateTo('dealer-profile', code);
+          });
+        });
+
+        // Also enrich Profile Dealer picker smoothly if bootstrap did not pre-populate it
+        const pickerEl = document.getElementById('profile-dealer-select');
+        if (pickerEl && pickerEl.options.length <= 1 && rows.length > 0) {
+          const allOptions = rows.map((r) => ({ value: r.code, label: `${r.code} · ${r.name}` }));
+          populateSelect('profile-dealer-select', allOptions, null);
+          if (STATE.selectedDealerCode) pickerEl.value = STATE.selectedDealerCode;
+        }
+      }
+
+      async function loadDealerPerformance({ forceRefresh = false } = {}) {
+        if (!STATE.auth.authenticated) return;
+
+        const dp = STATE.dp;
+        const baseFilterParams = buildDealerListRequestParams({ page: 1, pageSize: dp.perPage });
+        delete baseFilterParams.page;
+        delete baseFilterParams.pageSize;
+        const filterKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(baseFilterParams)}`;
+        const isDefaultServerSort = dp.sortKey === 'periodSales' && dp.sortDir === -1;
+
+        if (forceRefresh) {
+          dp.pageCache.clear();
+          dp.fullDatasetCache.delete(filterKey);
+        }
+
+        dp.error = '';
+        dp.periodCaption = getActiveDpPeriodLabel();
+
+        // Fast path 1: Full matching dataset already cached locally -> sort & slice instantaneously
+        if (!forceRefresh && dp.fullDatasetCache.has(filterKey)) {
+          const allRows = dp.fullDatasetCache.get(filterKey);
+          const sorted = allRows.slice().sort((a, b) => compareDealerRows(a, b, dp.sortKey, dp.sortDir));
+          const totalRecords = sorted.length;
+          const totalPages = Math.max(1, Math.ceil(totalRecords / dp.perPage));
+          dp.page = Math.min(Math.max(1, dp.page), totalPages);
+          dp.totalRecords = totalRecords;
+          dp.totalPages = totalPages;
+          dp.records = sorted.slice((dp.page - 1) * dp.perPage, dp.page * dp.perPage);
+          dp.loading = false;
+          paintDealerPerformance();
+          return;
+        }
+
+        // Fast path 2: Default server sort & exact page already cached -> paint instantaneously
+        const pageCacheKey = `${filterKey}::p=${dp.page}::ps=${dp.perPage}`;
+        if (!forceRefresh && isDefaultServerSort && dp.pageCache.has(pageCacheKey)) {
+          const cached = dp.pageCache.get(pageCacheKey);
+          dp.totalRecords = cached.totalRecords;
+          dp.totalPages = cached.totalPages;
+          dp.page = cached.page;
+          dp.records = cached.records;
+          dp.loading = false;
+          paintDealerPerformance();
+          return;
+        }
+
+        const reqId = ++dp.reqSeq;
+        dp.loading = true;
+        setDealerPerformanceLoadingUI();
+
+        try {
+          if (isDefaultServerSort) {
+            const reqParams = buildDealerListRequestParams({ page: dp.page, pageSize: dp.perPage });
+            const res = await jsonpRequest(API_ACTIONS.getDealerList, reqParams);
+            if (reqId !== dp.reqSeq) return;
+
+            if (isFailurePayload(res)) {
+              const err = new Error(extractErrorMessage(res, 'Unable to load dealer list from Apps Script API.'));
+              err.isAuthDenied = isAuthFailurePayload(res);
+              throw err;
+            }
+
+            const payload = res.data && typeof res.data === 'object' ? res.data : res;
+            const rawRecords = extractDealerListArrayFromPayload(res);
+            const normalized = rawRecords.map(normalizeDealerListRecord).filter(Boolean);
+            const totalRecords =
+              toFiniteNumber(payload.totalRecords ?? payload.totalCount ?? payload.total) ?? normalized.length;
+            const serverPageSize = toFiniteNumber(payload.pageSize ?? payload.perPage) || dp.perPage;
+            const totalPages =
+              toFiniteNumber(payload.totalPages) ?? Math.max(1, Math.ceil(totalRecords / serverPageSize));
+            const currentPage = Math.min(
+              Math.max(1, toFiniteNumber(payload.page) || dp.page),
+              Math.max(1, totalPages)
+            );
+
+            const pageEntry = {
+              totalRecords,
+              totalPages: Math.max(1, totalPages),
+              page: currentPage,
+              records: normalized,
+            };
+            dp.pageCache.set(pageCacheKey, pageEntry);
+
+            // If entire matching dataset fit on Page 1, also promote to fullDatasetCache for zero-latency sorting
+            if (currentPage === 1 && normalized.length >= totalRecords) {
+              dp.fullDatasetCache.set(filterKey, normalized);
+            }
+
+            dp.totalRecords = pageEntry.totalRecords;
+            dp.totalPages = pageEntry.totalPages;
+            dp.page = pageEntry.page;
+            dp.records = pageEntry.records;
+            dp.loading = false;
+            paintDealerPerformance();
+            return;
+          }
+
+          // Custom sort (code / name / totalRA / ascending periodSales): fetch full matching set at max server pageSize (200)
+          const batchPageSize = 200;
+          const firstParams = buildDealerListRequestParams({ page: 1, pageSize: batchPageSize });
+          const firstRes = await jsonpRequest(API_ACTIONS.getDealerList, firstParams);
+          if (reqId !== dp.reqSeq) return;
+
+          if (isFailurePayload(firstRes)) {
+            const err = new Error(extractErrorMessage(firstRes, 'Unable to load dealer list from Apps Script API.'));
+            err.isAuthDenied = isAuthFailurePayload(firstRes);
+            throw err;
+          }
+
+          const firstPayload = firstRes.data && typeof firstRes.data === 'object' ? firstRes.data : firstRes;
+          let allRaw = extractDealerListArrayFromPayload(firstRes);
+          const totalCount =
+            toFiniteNumber(firstPayload.totalRecords ?? firstPayload.totalCount ?? firstPayload.total) ?? allRaw.length;
+          const actualBatchSize =
+            toFiniteNumber(firstPayload.pageSize ?? firstPayload.perPage) || (allRaw.length > 0 ? allRaw.length : batchPageSize);
+          const serverTotalPages =
+            toFiniteNumber(firstPayload.totalPages) ??
+            (allRaw.length > 0 ? Math.ceil(totalCount / actualBatchSize) : 1);
+
+          if (serverTotalPages > 1 && allRaw.length > 0) {
+            const maxPages = Math.min(serverTotalPages, 25);
+            for (let startPage = 2; startPage <= maxPages; startPage += 4) {
+              if (reqId !== dp.reqSeq) return;
+              const batchPromises = [];
+              for (let p = startPage; p < startPage + 4 && p <= maxPages; p++) {
+                batchPromises.push(
+                  jsonpRequest(API_ACTIONS.getDealerList, buildDealerListRequestParams({ page: p, pageSize: batchPageSize }))
+                );
+              }
+              const batchRes = await Promise.all(batchPromises);
+              if (reqId !== dp.reqSeq) return;
+              for (const pRes of batchRes) {
+                if (isFailurePayload(pRes)) {
+                  if (isAuthFailurePayload(pRes)) {
+                    const authErr = new Error(extractErrorMessage(pRes, 'Access Denied'));
+                    authErr.isAuthDenied = true;
+                    throw authErr;
+                  }
+                } else {
+                  allRaw = allRaw.concat(extractDealerListArrayFromPayload(pRes));
+                }
+              }
+            }
+          }
+
+          const allNormalized = allRaw.map(normalizeDealerListRecord).filter(Boolean);
+          dp.fullDatasetCache.set(filterKey, allNormalized);
+
+          const sorted = allNormalized.slice().sort((a, b) => compareDealerRows(a, b, dp.sortKey, dp.sortDir));
+          const totalRecords = sorted.length;
+          const totalPages = Math.max(1, Math.ceil(totalRecords / dp.perPage));
+          dp.page = Math.min(Math.max(1, dp.page), totalPages);
+          dp.totalRecords = totalRecords;
+          dp.totalPages = totalPages;
+          dp.records = sorted.slice((dp.page - 1) * dp.perPage, dp.page * dp.perPage);
+          dp.loading = false;
+          paintDealerPerformance();
+        } catch (err) {
+          if (reqId !== dp.reqSeq) return;
+          dp.loading = false;
+          if (err?.isAuthDenied) {
+            STATE.auth.authenticated = false;
+            STATE.auth.accessDenied = true;
+            showBootState(
+              'access-denied',
+              'Access Denied',
+              err.message,
+              'Your session is no longer authorised for the Dealer Performance directory.'
+            );
+            return;
+          }
+          dp.error = err?.message || 'Failed to load Dealer Performance records.';
+          paintDealerPerformance();
+        }
+      }
+
+      function renderDealerPerformance() {
+        return loadDealerPerformance();
       }
 
       function renderBranchPerformance() {
@@ -5218,6 +5690,14 @@
         STATE.dashboardCache.clear();
         STATE.filterOptionsCache.clear();
         STATE.dealerCatalogCache.clear();
+        STATE.dp.pageCache.clear();
+        STATE.dp.fullDatasetCache.clear();
+        STATE.dp.records = [];
+        STATE.dp.page = 1;
+        STATE.dp.totalRecords = 0;
+        STATE.dp.totalPages = 1;
+        STATE.dp.error = '';
+        STATE.dp.loading = false;
         STATE.dashboardData = null;
         STATE.dashboardFilterKey = '';
         STATE.dashboardError = '';
@@ -5540,11 +6020,30 @@
           });
         });
 
-        // Dealer Performance Controls
-        document.getElementById('dp-search').addEventListener('input', (e) => {
+        // Dealer Performance Controls (?action=getDealerList)
+        const dpSearchEl = document.getElementById('dp-search');
+        dpSearchEl.addEventListener('input', (e) => {
           STATE.dp.search = e.target.value;
           STATE.dp.page = 1;
-          renderDealerPerformance();
+          if (STATE.dp.searchTimer !== null) {
+            clearTimeout(STATE.dp.searchTimer);
+          }
+          STATE.dp.searchTimer = setTimeout(() => {
+            STATE.dp.searchTimer = null;
+            if (STATE.route === 'dealer-performance') loadDealerPerformance();
+          }, 320);
+        });
+        dpSearchEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (STATE.dp.searchTimer !== null) {
+              clearTimeout(STATE.dp.searchTimer);
+              STATE.dp.searchTimer = null;
+            }
+            STATE.dp.search = dpSearchEl.value;
+            STATE.dp.page = 1;
+            loadDealerPerformance();
+          }
         });
         [
           ['dp-branch', 'branch'],
@@ -5553,9 +6052,10 @@
           ['dp-dsp', 'dsp'],
         ].forEach(([id, key]) => {
           document.getElementById(id).addEventListener('change', (e) => {
+            if (key === 'branch' && STATE.lockedFilterKeys.has('branch')) return;
             STATE.dp[key] = e.target.value;
             STATE.dp.page = 1;
-            renderDealerPerformance();
+            loadDealerPerformance();
           });
         });
         document.querySelectorAll('th[data-dp-sort]').forEach((th) => {
@@ -5566,10 +6066,20 @@
               STATE.dp.sortKey = k;
               STATE.dp.sortDir = k === 'code' || k === 'name' ? 1 : -1;
             }
-            document.querySelectorAll('th[data-dp-sort]').forEach((el) => el.classList.remove('is-sorted'));
-            th.classList.add('is-sorted');
-            renderDealerPerformance();
+            STATE.dp.page = 1;
+            updateDealerSortHeaders();
+            loadDealerPerformance();
           });
+        });
+        document.getElementById('dp-prev-btn').addEventListener('click', () => {
+          if (STATE.dp.loading || STATE.dp.page <= 1) return;
+          STATE.dp.page -= 1;
+          loadDealerPerformance();
+        });
+        document.getElementById('dp-next-btn').addEventListener('click', () => {
+          if (STATE.dp.loading || STATE.dp.page >= STATE.dp.totalPages) return;
+          STATE.dp.page += 1;
+          loadDealerPerformance();
         });
 
         // Dealer Profile Selector
