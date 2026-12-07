@@ -1218,6 +1218,185 @@
       }
 
       /* ==========================================================================
+         Market Analysis Module Styles
+         ========================================================================== */
+      .ma-filter-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(160px, 1fr)) minmax(180px, auto) auto;
+        gap: var(--gutter-sm);
+        align-items: end;
+      }
+
+      .ma-period-pill {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: var(--radius);
+        background-color: #e7f2ff;
+        border: 1px solid #b3d4fc;
+        color: #082b59;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .ma-warn-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        border-radius: var(--radius-md);
+        background-color: var(--warning-container);
+        border: 1px solid #f59e0b;
+        border-left: 4px solid #d97706;
+        color: var(--on-warning-container);
+        font-size: 12px;
+        line-height: 18px;
+      }
+
+      .ma-breadcrumb {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+      }
+
+      .ma-crumb-btn {
+        background: var(--light-surface-low);
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius-sm);
+        padding: 3px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #082b59;
+        cursor: pointer;
+      }
+
+      .ma-crumb-btn:hover {
+        background: #e7f2ff;
+        border-color: #005bac;
+      }
+
+      .ma-crumb-btn.is-current {
+        background: #082b59;
+        border-color: #082b59;
+        color: #ffffff;
+        cursor: default;
+      }
+
+      .ma-matrix-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .ma-cutoff-field {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--light-on-surface-variant);
+      }
+
+      .ma-cutoff-input {
+        width: 96px;
+        padding: 4px 8px;
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        font-weight: 600;
+        color: #082b59;
+        background: #ffffff;
+      }
+
+      .ma-matrix-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .ma-quadrant {
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius-md);
+        padding: 14px;
+        background-color: var(--light-surface-low);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 200px;
+      }
+
+      .ma-quadrant.q-priority {
+        border-top: 3px solid #e31e24;
+        background-color: #fff8f8;
+      }
+
+      .ma-quadrant.q-leader {
+        border-top: 3px solid #137333;
+        background-color: #f4fbf6;
+      }
+
+      .ma-quadrant.q-selective {
+        border-top: 3px solid #737781;
+        background-color: #f7f9fc;
+      }
+
+      .ma-quadrant.q-niche {
+        border-top: 3px solid #005bac;
+        background-color: #f3f8ff;
+      }
+
+      .ma-quadrant-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 220px;
+        overflow-y: auto;
+      }
+
+      .ma-quadrant-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        border-radius: var(--radius-sm);
+        background: #ffffff;
+        border: 1px solid var(--light-outline-variant);
+        font-size: 12px;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .ma-quadrant-item:hover {
+        border-color: #005bac;
+        background: #f0f7ff;
+      }
+
+      .ma-insight-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .ma-insight-card {
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius);
+        padding: 14px;
+        background: var(--light-surface-low);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      /* ==========================================================================
          Responsive Breakpoints
          ========================================================================== */
       @media (max-width: 1279px) {
@@ -1227,13 +1406,17 @@
         .grid-2-1 {
           grid-template-columns: 1fr;
         }
-        .grid-3 {
+        .grid-3,
+        .ma-insight-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .grid-4 {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .filters-primary-row {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .ma-filter-grid {
           grid-template-columns: repeat(3, minmax(0, 1fr));
         }
         .profile-meta-grid {
@@ -1255,13 +1438,15 @@
           transform: translateX(0);
         }
         .dealer-filter-grid,
-        .filters-secondary-grid {
+        .filters-secondary-grid,
+        .ma-filter-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         .kpi-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-        .grid-2 {
+        .grid-2,
+        .ma-matrix-grid {
           grid-template-columns: 1fr;
         }
       }
@@ -1270,9 +1455,11 @@
         .kpi-grid,
         .grid-4,
         .grid-3,
+        .ma-insight-grid,
         .filters-primary-row,
         .filters-secondary-grid,
         .dealer-filter-grid,
+        .ma-filter-grid,
         .profile-meta-grid {
           grid-template-columns: 1fr;
         }
@@ -1341,10 +1528,10 @@
               <span>Monthly Sales Analysis</span>
             </span>
           </button>
-          <button type="button" class="nav-item" data-route="dealer-ranking">
+          <button type="button" class="nav-item" data-route="market-analysis">
             <span class="nav-item-left">
-              <span class="material-symbols-outlined nav-icon" aria-hidden="true">leaderboard</span>
-              <span>Dealer Ranking</span>
+              <span class="material-symbols-outlined nav-icon" aria-hidden="true">query_stats</span>
+              <span>Market Analysis</span>
             </span>
           </button>
           <button type="button" class="nav-item" data-route="dealer-profile">
@@ -1940,41 +2127,311 @@
           </div>
 
           <!-- ==================================================================
-               VIEW 6: DEALER RANKING
+               VIEW 6: MARKET ANALYSIS (MARKET INTELLIGENCE)
                ================================================================== -->
-          <div id="view-dealer-ranking" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
-            <section class="card">
-              <div class="card-header">
+          <div id="view-market-analysis" class="route-view hidden" style="display: flex; flex-direction: column; gap: 24px">
+            <!-- Status & Period Context Bar -->
+            <div class="phase-info-bar" style="border-left-color: #082b59">
+              <div>
+                <strong style="color: #082b59">Market Intelligence:</strong>
+                <span id="ma-status-summary">Loading FY 2025-26 Market Size, SOM % &amp; Dealer Billing Coverage…</span>
+              </div>
+              <div class="exec-status-actions">
+                <span id="ma-months-badge" class="badge badge-info tabular-nums">FY 2025-26</span>
+                <button type="button" id="ma-refresh-btn" class="btn btn-secondary">
+                  <span class="material-symbols-outlined" style="font-size: 15px" aria-hidden="true">refresh</span>
+                  <span>Refresh</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Warning Banner (Data Completeness / Category Scope) -->
+            <div id="ma-warning-banner" class="ma-warn-banner hidden" role="status">
+              <div style="display: flex; align-items: flex-start; gap: 8px">
+                <span class="material-symbols-outlined" style="font-size: 18px; color: #b45309" aria-hidden="true">warning</span>
+                <div id="ma-warning-text"></div>
+              </div>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="ma-error-banner" class="exec-error-banner hidden" role="alert">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span class="material-symbols-outlined" style="font-size: 18px; color: var(--light-error)" aria-hidden="true">error</span>
                 <div>
-                  <h2 class="card-title">Dealer Leaderboard &amp; Contribution Ranking</h2>
-                  <p class="card-subtitle">Top, Bottom (including negative sales quantities), and Full Network ranking</p>
-                </div>
-                <div role="tablist" aria-label="Leaderboard Filter" class="tablist">
-                  <button type="button" class="tab-btn is-active" data-rank-mode="top10">Top 10</button>
-                  <button type="button" class="tab-btn" data-rank-mode="bottom10">Bottom 10</button>
-                  <button type="button" class="tab-btn" data-rank-mode="all">All Dealers</button>
+                  <strong style="display: block">Unable to load Market Analysis data</strong>
+                  <span id="ma-error-message"></span>
                 </div>
               </div>
-              <div class="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Rank</th>
-                      <th>Dealer Code</th>
-                      <th>Dealer Name</th>
-                      <th>Branch</th>
-                      <th>Cat 1</th>
-                      <th>Tier</th>
-                      <th>DSP</th>
-                      <th class="text-right">Selected Period (Nos.)</th>
-                      <th class="text-right">Share %</th>
-                      <th class="text-right">Comparable YoY</th>
-                    </tr>
-                  </thead>
-                  <tbody id="full-ranking-tbody"></tbody>
-                </table>
+              <button type="button" id="ma-retry-btn" class="btn btn-secondary">Retry</button>
+            </div>
+
+            <!-- RBAC-Aware Dependent Geography Filters -->
+            <section aria-label="Market Analysis Geographic Filters" class="card card-compact">
+              <div class="ma-filter-grid">
+                <label class="field-group">
+                  <span class="field-label">Branch</span>
+                  <select id="ma-filter-branch" class="field-control"></select>
+                </label>
+                <label class="field-group">
+                  <span class="field-label">Branch Region</span>
+                  <select id="ma-filter-region" class="field-control"></select>
+                </label>
+                <label class="field-group">
+                  <span class="field-label">District</span>
+                  <select id="ma-filter-district" class="field-control"></select>
+                </label>
+                <div class="field-group">
+                  <span class="field-label">Primary Period</span>
+                  <div class="ma-period-pill" title="Fixed full-year market evaluation period">
+                    <span class="material-symbols-outlined" style="font-size: 16px; color: #005bac" aria-hidden="true">event</span>
+                    <span>FY 2025-26 (Apr 25 – Mar 26)</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 6px; justify-content: flex-end">
+                  <button type="button" id="ma-reset-btn" class="btn btn-secondary">
+                    <span class="material-symbols-outlined" style="font-size: 15px" aria-hidden="true">restart_alt</span>
+                    <span>Reset</span>
+                  </button>
+                </div>
               </div>
             </section>
+
+            <!-- Main Market Analysis Body -->
+            <div id="ma-content-wrap" style="display: flex; flex-direction: column; gap: 24px">
+              <!-- 6 KPI Cards + Prominent Billing Coverage % -->
+              <section aria-label="Market Intelligence KPIs" class="kpi-grid">
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Estimated Market Size (Nos.)</span>
+                    <span class="material-symbols-outlined" style="font-size: 18px; color: #082b59" aria-hidden="true">public</span>
+                  </div>
+                  <div>
+                    <p id="ma-kpi-market-size" class="kpi-value tabular-nums">—</p>
+                    <p class="kpi-meta">Annual FY 2025-26 Industry Volume</p>
+                  </div>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Daikin Sales (FY 2025-26 Nos.)</span>
+                    <span class="material-symbols-outlined" style="font-size: 18px; color: #005bac" aria-hidden="true">ac_unit</span>
+                  </div>
+                  <div>
+                    <p id="ma-kpi-daikin-sales" class="kpi-value tabular-nums">—</p>
+                    <p id="ma-kpi-sales-meta" class="kpi-meta">Apr 2025 – Mar 2026 Actuals</p>
+                  </div>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Daikin SOM %</span>
+                    <span id="ma-kpi-som-badge" class="badge badge-info tabular-nums">—</span>
+                  </div>
+                  <div>
+                    <p id="ma-kpi-som-pct" class="kpi-value tabular-nums">—</p>
+                    <p id="ma-kpi-som-meta" class="kpi-meta">Daikin Sales ÷ Estimated Market Size</p>
+                  </div>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Total Dealers (Distinct)</span>
+                    <span class="material-symbols-outlined" style="font-size: 18px; color: var(--light-primary)" aria-hidden="true">groups</span>
+                  </div>
+                  <div>
+                    <p id="ma-kpi-total-dealers" class="kpi-value tabular-nums">—</p>
+                    <p class="kpi-meta">Unique Dealer Codes in Scope</p>
+                  </div>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Billing Points (&gt; 0 Nos.)</span>
+                    <span id="ma-kpi-coverage-badge" class="badge badge-success tabular-nums">Coverage: —</span>
+                  </div>
+                  <div>
+                    <p id="ma-kpi-billing-points" class="kpi-value is-success tabular-nums">—</p>
+                    <p id="ma-kpi-coverage-meta" class="kpi-meta is-success tabular-nums">Billing Coverage %: —</p>
+                  </div>
+                </article>
+
+                <article class="kpi-card">
+                  <div class="kpi-head">
+                    <span class="kpi-label">Non-Billing Dealers</span>
+                    <span class="material-symbols-outlined" style="font-size: 18px; color: #e31e24" aria-hidden="true">person_off</span>
+                  </div>
+                  <div>
+                    <p id="ma-kpi-non-billing" class="kpi-value is-error tabular-nums">—</p>
+                    <p id="ma-kpi-non-billing-meta" class="kpi-meta tabular-nums">Zero or Negative Sales in FY 2025-26</p>
+                  </div>
+                </article>
+              </section>
+
+              <!-- Charts Row 1: Market Size vs Daikin Sales & SOM % -->
+              <section class="grid-2">
+                <article class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 id="ma-chart1-title" class="card-title">Estimated Market Size vs. Daikin Sales (Nos.)</h2>
+                      <p id="ma-chart1-subtitle" class="card-subtitle">Click a bar to drill down into Regions / Districts</p>
+                    </div>
+                    <div class="legend-row">
+                      <span class="legend-item">
+                        <span class="legend-dot" style="background: #082b59"></span> Market Size
+                      </span>
+                      <span class="legend-item">
+                        <span class="legend-dot" style="background: #005bac"></span> Daikin Sales
+                      </span>
+                    </div>
+                  </div>
+                  <div class="chart-box chart-box-tall">
+                    <canvas id="ma-chart-market-vs-sales"></canvas>
+                    <div id="ma-chart1-empty" class="chart-empty-overlay hidden"></div>
+                  </div>
+                </article>
+
+                <article class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 id="ma-chart2-title" class="card-title">Share of Market (SOM %) Comparison</h2>
+                      <p id="ma-chart2-subtitle" class="card-subtitle">Penetration % across authorised geographies</p>
+                    </div>
+                  </div>
+                  <div class="chart-box chart-box-tall">
+                    <canvas id="ma-chart-som"></canvas>
+                    <div id="ma-chart2-empty" class="chart-empty-overlay hidden"></div>
+                  </div>
+                </article>
+              </section>
+
+              <!-- Chart Row 2: Dealer Billing Coverage Chart -->
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 id="ma-chart3-title" class="card-title">Billing Points vs. Non-Billing Dealers &amp; Coverage %</h2>
+                    <p id="ma-chart3-subtitle" class="card-subtitle">Distinct dealer activation health across geographies</p>
+                  </div>
+                  <div class="legend-row">
+                    <span class="legend-item">
+                      <span class="legend-dot" style="background: #137333"></span> Billing Points
+                    </span>
+                    <span class="legend-item">
+                      <span class="legend-dot" style="background: #e31e24"></span> Non-Billing Dealers
+                    </span>
+                    <span class="legend-item">
+                      <span class="legend-dot" style="background: #082b59"></span> Coverage %
+                    </span>
+                  </div>
+                </div>
+                <div class="chart-box chart-box-tall">
+                  <canvas id="ma-chart-billing"></canvas>
+                  <div id="ma-chart3-empty" class="chart-empty-overlay hidden"></div>
+                </div>
+              </section>
+
+              <!-- 4-Level Hierarchical Drill-Down Table -->
+              <section class="card card-table">
+                <div class="table-toolbar">
+                  <div style="display: flex; flex-direction: column; gap: 6px">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                      <h2 id="ma-table-title" class="card-title">Hierarchical Market &amp; Billing Performance</h2>
+                      <button type="button" id="ma-drill-up-btn" class="btn btn-subtle hidden">
+                        <span class="material-symbols-outlined" style="font-size: 14px" aria-hidden="true">arrow_upward</span>
+                        <span>Back Up</span>
+                      </button>
+                    </div>
+                    <div id="ma-breadcrumb" class="ma-breadcrumb"></div>
+                  </div>
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                    <div class="search-wrap" style="width: 220px">
+                      <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+                      <input
+                        id="ma-table-search"
+                        type="search"
+                        class="field-control"
+                        placeholder="Filter table rows…"
+                      />
+                    </div>
+                    <span id="ma-table-count" class="badge badge-neutral tabular-nums">0 rows</span>
+                  </div>
+                </div>
+                <div class="table-scroll">
+                  <table>
+                    <thead id="ma-drill-thead"></thead>
+                    <tbody id="ma-drill-tbody"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <!-- 2x2 Market Opportunity Matrix (Configurable Thresholds) -->
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Market Opportunity Matrix (2×2 Strategic Quadrant)</h2>
+                    <p id="ma-matrix-subtitle" class="card-subtitle">
+                      Threshold rule: High Market &ge; median volume · High SOM &ge; median penetration (editable below)
+                    </p>
+                  </div>
+                  <div class="ma-matrix-controls">
+                    <div role="tablist" aria-label="Matrix Granularity" class="tablist">
+                      <button type="button" class="tab-btn" data-ma-matrix-gran="region">Branch Region</button>
+                      <button type="button" class="tab-btn is-active" data-ma-matrix-gran="district">District</button>
+                    </div>
+                    <label class="ma-cutoff-field">
+                      <span>Mkt Cutoff (Nos.)</span>
+                      <input id="ma-matrix-mkt-cutoff" type="number" min="0" step="100" class="ma-cutoff-input tabular-nums" />
+                    </label>
+                    <label class="ma-cutoff-field">
+                      <span>SOM Cutoff (%)</span>
+                      <input id="ma-matrix-som-cutoff" type="number" min="0" max="100" step="0.5" class="ma-cutoff-input tabular-nums" />
+                    </label>
+                    <button type="button" id="ma-matrix-auto-btn" class="btn btn-secondary">Auto</button>
+                  </div>
+                </div>
+                <div id="ma-matrix-grid" class="ma-matrix-grid"></div>
+              </section>
+
+              <!-- Real Data-Driven Market Insights -->
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Actionable Market Insights (FY 2025-26)</h2>
+                    <p class="card-subtitle">Computed dynamically from scoped Market_Analysis &amp; Dealer_Master records</p>
+                  </div>
+                </div>
+                <div id="ma-insights-grid" class="ma-insight-grid"></div>
+              </section>
+
+              <!-- Data Reconciliation / Data Quality Card -->
+              <section id="ma-reconciliation-card" class="card card-table">
+                <div class="table-toolbar">
+                  <div>
+                    <h2 class="card-title">Market_Analysis vs. Dealer_Master Reconciliation</h2>
+                    <p id="ma-reconcile-subtitle" class="card-subtitle">
+                      Geography matching audit across Branch + Branch_Region + District
+                    </p>
+                  </div>
+                  <div role="tablist" aria-label="Reconciliation Views" class="tablist">
+                    <button type="button" class="tab-btn is-active" data-ma-recon-tab="unmatched-market">
+                      Unmatched Market (<span id="ma-recon-mkt-count">0</span>)
+                    </button>
+                    <button type="button" class="tab-btn" data-ma-recon-tab="unmatched-dealers">
+                      Unmatched Dealers (<span id="ma-recon-dlr-count">0</span>)
+                    </button>
+                    <button type="button" class="tab-btn" data-ma-recon-tab="fy-columns">
+                      FY 2025-26 Columns (<span id="ma-recon-col-count">0</span>)
+                    </button>
+                  </div>
+                </div>
+                <div id="ma-recon-summary" style="padding: 12px 16px; border-bottom: 1px solid var(--light-outline-variant); display: flex; flex-wrap: wrap; gap: 10px"></div>
+                <div class="table-scroll">
+                  <table>
+                    <thead id="ma-recon-thead"></thead>
+                    <tbody id="ma-recon-tbody"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
           </div>
 
           <!-- ==================================================================
@@ -2227,6 +2684,8 @@
         getBranchAnalysis: 'getBranchAnalysis',
         getCategoryAnalysis: 'getCategoryAnalysis',
         getMonthlySales: 'getMonthlySales',
+        getMarketAnalysisBootstrap: 'getMarketAnalysisBootstrap',
+        getMarketAnalysis: 'getMarketAnalysis',
         getDataQualityReport: 'getDataQualityReport',
         getUserAccess: 'getUserAccess', // Admin only
       });
@@ -2547,7 +3006,7 @@
         'branch-performance',
         'category-analysis',
         'monthly-sales',
-        'dealer-ranking',
+        'market-analysis',
         'dealer-profile',
         'data-quality',
         'user-management',
@@ -2569,7 +3028,9 @@
           categories: 'category-analysis',
           monthly: 'monthly-sales',
           'monthly-sales-analysis': 'monthly-sales',
-          ranking: 'dealer-ranking',
+          market: 'market-analysis',
+          'market-intelligence': 'market-analysis',
+          marketanalysis: 'market-analysis',
           profile: 'dealer-profile',
           quality: 'data-quality',
           'data-quality-report': 'data-quality',
@@ -2606,7 +3067,7 @@
             'branch-performance',
             'category-analysis',
             'monthly-sales',
-            'dealer-ranking',
+            'market-analysis',
             'dealer-profile',
             'data-quality',
           ];
@@ -2618,7 +3079,7 @@
             'dealer-performance',
             'category-analysis',
             'monthly-sales',
-            'dealer-ranking',
+            'market-analysis',
             'dealer-profile',
             'data-quality',
           ];
@@ -2631,7 +3092,7 @@
             'dealer-performance',
             'category-analysis',
             'monthly-sales',
-            'dealer-ranking',
+            'market-analysis',
             'dealer-profile',
           ];
         }
@@ -3021,7 +3482,21 @@
         },
         lockedFilterKeys: new Set(),
         execRankingTab: 'top10',
-        fullRankingMode: 'top10',
+        market: {
+          branch: 'ALL',
+          region: 'ALL',
+          district: 'ALL',
+          drillLevel: 'branch',
+          tableSearch: '',
+          matrixGranularity: 'district',
+          matrixMarketCutoff: null,
+          matrixSomCutoff: null,
+          reconciliationTab: 'unmatched-market',
+          data: null,
+          bootstrap: null,
+          lockedBranch: '',
+          isBranchLocked: false,
+        },
         dp: {
           search: '',
           branch: 'ALL',
@@ -3052,6 +3527,8 @@
         branchCache: new Map(),
         categoryCache: new Map(),
         monthlyCache: new Map(),
+        marketBootstrapCache: new Map(),
+        marketCache: new Map(),
         profileCache: new Map(),
         dashboardData: null,
         dashboardFilterKey: '',
@@ -3061,6 +3538,7 @@
         branchReqSeq: 0,
         categoryReqSeq: 0,
         monthlyReqSeq: 0,
+        marketReqSeq: 0,
         profileReqSeq: 0,
         filterReqSeq: 0,
         cascadeCycleSeq: 0,
@@ -3107,10 +3585,10 @@
           subtitle: 'Dynamic monthly quantity trajectory & comparable YoY variance',
           showGlobalFilters: true,
         },
-        'dealer-ranking': {
-          title: 'Dealer Ranking',
-          subtitle: 'Top, bottom (including negative sales quantities) & full dealer network leaderboard',
-          showGlobalFilters: true,
+        'market-analysis': {
+          title: 'Market Intelligence',
+          subtitle: 'Daikin RAC – Market Size, SOM & Dealer Billing Analysis (FY 2025-26)',
+          showGlobalFilters: false,
         },
         'dealer-profile': {
           title: 'Dealer Profile',
@@ -6449,12 +6927,1159 @@
         return loadMonthlySalesAnalysis();
       }
 
-      function renderDealerRankingModule() {
-        setPendingMessageTable(
-          'full-ranking-tbody',
-          10,
-          'Dealer network leaderboard will load from live sheet calculations in Phase 3/4.'
+      /* --------------------------------------------------------------------------
+         MARKET ANALYSIS MODULE (?action=getMarketAnalysisBootstrap / getMarketAnalysis)
+         -------------------------------------------------------------------------- */
+      function formatMarketPercent(val) {
+        if (val === null || val === undefined || !Number.isFinite(Number(val))) return 'N/A';
+        return `${Number(val).toFixed(2)}%`;
+      }
+
+      function normalizeMarketBootstrapResponse(raw) {
+        if (isFailurePayload(raw)) {
+          const err = new Error(extractErrorMessage(raw, 'Unable to load Market Analysis bootstrap from Apps Script API.'));
+          err.isAuthDenied = isAuthFailurePayload(raw);
+          throw err;
+        }
+        const d = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+        const scope = d.scope && typeof d.scope === 'object' ? d.scope : {};
+        const filterOpts = d.filterOptions && typeof d.filterOptions === 'object' ? d.filterOptions : {};
+        const branches = Array.isArray(filterOpts.branches) ? filterOpts.branches : [];
+        const geoHierarchy = filterOpts.geoHierarchy && typeof filterOpts.geoHierarchy === 'object' ? filterOpts.geoHierarchy : {};
+        return {
+          scope: {
+            role: String(scope.role || ''),
+            isZoneLocked: Boolean(scope.isZoneLocked),
+            lockedZone: String(scope.lockedZone || ''),
+            isBranchLocked: Boolean(scope.isBranchLocked),
+            lockedBranch: String(scope.lockedBranch || ''),
+            isCategoryScoped: Boolean(scope.isCategoryScoped),
+            scopedCategory: String(scope.scopedCategory || ''),
+            authorisedBranches: Array.isArray(scope.authorisedBranches) ? scope.authorisedBranches : branches,
+          },
+          fy: String(d.fy || '2025-26'),
+          fyLabel: String(d.fyLabel || 'FY 2025-26 (Apr 2025 – Mar 2026)'),
+          expectedMonthsCount: Number(d.expectedMonthsCount || 12),
+          detectedMonths: Array.isArray(d.detectedMonths) ? d.detectedMonths : [],
+          branches,
+          geoHierarchy,
+        };
+      }
+
+      function normalizeMarketAnalysisResponse(raw) {
+        if (isFailurePayload(raw)) {
+          const err = new Error(extractErrorMessage(raw, 'Unable to load Market Analysis data from Apps Script API.'));
+          err.isAuthDenied = isAuthFailurePayload(raw);
+          throw err;
+        }
+        const d = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+        const k = d.kpis && typeof d.kpis === 'object' ? d.kpis : {};
+        const recon = d.reconciliation && typeof d.reconciliation === 'object' ? d.reconciliation : {};
+        const normGeoRows = (list) =>
+          (Array.isArray(list) ? list : []).map((row) => ({
+            branch: String(row.branch || ''),
+            branchRegion: String(row.branchRegion || ''),
+            district: String(row.district || ''),
+            estimatedMarketSize: toFiniteNumber(row.estimatedMarketSize) ?? 0,
+            daikinLySales: toFiniteNumber(row.daikinLySales) ?? 0,
+            somPct: toFiniteNumber(row.somPct),
+            totalDealers: Math.round(toFiniteNumber(row.totalDealers) ?? 0),
+            billingPoints: Math.round(toFiniteNumber(row.billingPoints) ?? 0),
+            nonBillingDealers: Math.round(toFiniteNumber(row.nonBillingDealers) ?? 0),
+            billingCoveragePct: toFiniteNumber(row.billingCoveragePct),
+            opportunityGap: toFiniteNumber(row.opportunityGap),
+            regionCount: Math.round(toFiniteNumber(row.regionCount) ?? 0),
+            districtCount: Math.round(toFiniteNumber(row.districtCount) ?? 0),
+            hasMissingMarketSize: Boolean(row.hasMissingMarketSize),
+            unmatchedSalesQty: toFiniteNumber(row.unmatchedSalesQty) ?? 0,
+          }));
+
+        return {
+          fy: String(d.fy || '2025-26'),
+          fyLabel: String(d.fyLabel || 'FY 2025-26 (Apr 2025 – Mar 2026)'),
+          expectedMonthsCount: Number(d.expectedMonthsCount || 12),
+          detectedMonths: Array.isArray(d.detectedMonths) ? d.detectedMonths : [],
+          appliedFilters: d.appliedFilters || {},
+          scope: d.scope || {},
+          kpis: {
+            estimatedMarketSize: toFiniteNumber(k.estimatedMarketSize) ?? 0,
+            daikinLySales: toFiniteNumber(k.daikinLySales) ?? 0,
+            somPct: toFiniteNumber(k.somPct),
+            totalDealers: Math.round(toFiniteNumber(k.totalDealers) ?? 0),
+            billingPoints: Math.round(toFiniteNumber(k.billingPoints) ?? 0),
+            nonBillingDealers: Math.round(toFiniteNumber(k.nonBillingDealers) ?? 0),
+            billingCoveragePct: toFiniteNumber(k.billingCoveragePct),
+          },
+          reconciliation: {
+            isSomComplete: Boolean(recon.isSomComplete),
+            matchedGeoCount: Math.round(toFiniteNumber(recon.matchedGeoCount) ?? 0),
+            matchedMarketSize: toFiniteNumber(recon.matchedMarketSize) ?? 0,
+            matchedDaikinSales: toFiniteNumber(recon.matchedDaikinSales) ?? 0,
+            matchedSomPct: toFiniteNumber(recon.matchedSomPct),
+            unmatchedMarketCount: Math.round(toFiniteNumber(recon.unmatchedMarketCount) ?? 0),
+            unmatchedMarketSize: toFiniteNumber(recon.unmatchedMarketSize) ?? 0,
+            unmatchedDealerGeoCount: Math.round(toFiniteNumber(recon.unmatchedDealerGeoCount) ?? 0),
+            unmatchedDealerCount: Math.round(toFiniteNumber(recon.unmatchedDealerCount) ?? 0),
+            unmatchedBillingPoints: Math.round(toFiniteNumber(recon.unmatchedBillingPoints) ?? 0),
+            unmatchedDaikinSales: toFiniteNumber(recon.unmatchedDaikinSales) ?? 0,
+            duplicateMarketRowsCount: Math.round(toFiniteNumber(recon.duplicateMarketRowsCount) ?? 0),
+            invalidMarketRowsCount: Math.round(toFiniteNumber(recon.invalidMarketRowsCount) ?? 0),
+            unmatchedMarketRows: Array.isArray(recon.unmatchedMarketRows) ? recon.unmatchedMarketRows : [],
+            unmatchedDealerGeoRows: Array.isArray(recon.unmatchedDealerGeoRows) ? recon.unmatchedDealerGeoRows : [],
+          },
+          branchSummary: normGeoRows(d.branchSummary),
+          regionSummary: normGeoRows(d.regionSummary),
+          districtSummary: normGeoRows(d.districtSummary),
+          dealers: Array.isArray(d.dealers)
+            ? d.dealers.map((dlr) => ({
+                dealerCode: String(dlr.dealerCode || ''),
+                dealerName: String(dlr.dealerName || dlr.dealerCode || ''),
+                branch: String(dlr.branch || ''),
+                branchRegion: String(dlr.branchRegion || ''),
+                district: String(dlr.district || ''),
+                fySales: toFiniteNumber(dlr.fySales) ?? 0,
+                billingStatus: String(dlr.billingStatus || (Number(dlr.fySales) > 0 ? 'Billing' : 'Non-Billing')),
+              }))
+            : [],
+          dealersIncluded: Boolean(d.dealersIncluded),
+          matrixDefaults: d.matrixDefaults || {},
+          insights: d.insights || {},
+        };
+      }
+
+      function populateMarketSelectOptions(selectEl, items, allLabel, selectedVal, isLocked = false) {
+        if (!selectEl) return 'ALL';
+        selectEl.innerHTML = '';
+        if (!isLocked) {
+          const optAll = document.createElement('option');
+          optAll.value = 'ALL';
+          optAll.textContent = allLabel;
+          selectEl.appendChild(optAll);
+        }
+        items.forEach((val) => {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = val;
+          selectEl.appendChild(opt);
+        });
+        if (isLocked && items.length > 0) {
+          selectEl.value = selectedVal && items.includes(selectedVal) ? selectedVal : items[0];
+          selectEl.disabled = true;
+          return selectEl.value;
+        }
+        selectEl.disabled = false;
+        const matched = items.find((x) => x.toLowerCase() === String(selectedVal || '').toLowerCase());
+        selectEl.value = matched || 'ALL';
+        return selectEl.value;
+      }
+
+      function syncMarketDependentFilters(changedKey = null) {
+        const boot = STATE.market.bootstrap;
+        if (!boot) return;
+
+        const branchEl = document.getElementById('ma-filter-branch');
+        const regionEl = document.getElementById('ma-filter-region');
+        const districtEl = document.getElementById('ma-filter-district');
+
+        const branches = boot.branches || [];
+        const isBranchLocked = Boolean(boot.scope?.isBranchLocked);
+        const lockedBranch = boot.scope?.lockedBranch || (branches.length === 1 ? branches[0] : '');
+        STATE.market.isBranchLocked = isBranchLocked;
+        STATE.market.lockedBranch = lockedBranch;
+
+        if (isBranchLocked && lockedBranch) {
+          STATE.market.branch = lockedBranch;
+        }
+        STATE.market.branch = populateMarketSelectOptions(
+          branchEl,
+          branches,
+          'All Authorised Branches',
+          STATE.market.branch,
+          isBranchLocked
         );
+
+        if (changedKey === 'branch') {
+          STATE.market.region = 'ALL';
+          STATE.market.district = 'ALL';
+        } else if (changedKey === 'region') {
+          STATE.market.district = 'ALL';
+        }
+
+        // Gather available regions for current branch (or across all authorised branches)
+        const geo = boot.geoHierarchy || {};
+        const regionSet = new Set();
+        const activeBranches = STATE.market.branch !== 'ALL' ? [STATE.market.branch] : branches;
+        activeBranches.forEach((b) => {
+          const info = geo[b];
+          if (info && Array.isArray(info.regions)) {
+            info.regions.forEach((r) => regionSet.add(r));
+          }
+        });
+        const regions = Array.from(regionSet).sort((a, b) => a.localeCompare(b));
+        STATE.market.region = populateMarketSelectOptions(regionEl, regions, 'All Branch Regions', STATE.market.region, false);
+
+        // Gather available districts for current branch + region
+        const districtSet = new Set();
+        activeBranches.forEach((b) => {
+          const info = geo[b];
+          if (!info || !info.districtsByRegion) return;
+          const activeRegions = STATE.market.region !== 'ALL' ? [STATE.market.region] : info.regions || [];
+          activeRegions.forEach((r) => {
+            const dists = info.districtsByRegion[r];
+            if (Array.isArray(dists)) dists.forEach((d) => districtSet.add(d));
+          });
+        });
+        const districts = Array.from(districtSet).sort((a, b) => a.localeCompare(b));
+        STATE.market.district = populateMarketSelectOptions(districtEl, districts, 'All Districts', STATE.market.district, false);
+
+        // Keep drill level synchronized with selected filters
+        if (STATE.market.district !== 'ALL') {
+          STATE.market.drillLevel = 'dealer';
+        } else if (STATE.market.region !== 'ALL') {
+          STATE.market.drillLevel = 'district';
+        } else if (STATE.market.branch !== 'ALL') {
+          STATE.market.drillLevel = 'region';
+        } else {
+          STATE.market.drillLevel = 'branch';
+        }
+      }
+
+      function paintMarketAnalysisLoading() {
+        const wrap = document.getElementById('ma-content-wrap');
+        if (wrap) wrap.classList.add('exec-loading');
+        const statusEl = document.getElementById('ma-status-summary');
+        if (statusEl) statusEl.textContent = 'Querying Market_Analysis & Dealer_Master for FY 2025-26…';
+        const errBox = document.getElementById('ma-error-banner');
+        if (errBox) errBox.classList.add('hidden');
+      }
+
+      function paintMarketCharts(data) {
+        const branchRows = data.branchSummary || [];
+        const regionRows = data.regionSummary || [];
+        const districtRows = data.districtSummary || [];
+
+        let levelLabel = 'Branches';
+        let chartRows = branchRows;
+        let clickTarget = 'branch';
+
+        if (STATE.market.district !== 'ALL' && districtRows.length > 0) {
+          levelLabel = `${STATE.market.district} District`;
+          chartRows = districtRows;
+          clickTarget = null;
+        } else if (STATE.market.region !== 'ALL') {
+          levelLabel = `Districts (${STATE.market.region})`;
+          chartRows = districtRows;
+          clickTarget = 'district';
+        } else if (STATE.market.branch !== 'ALL') {
+          levelLabel = `Branch Regions (${STATE.market.branch})`;
+          chartRows = regionRows;
+          clickTarget = 'region';
+        }
+
+        const c1Rows = chartRows.slice(0, 15);
+        const labels = c1Rows.map((r) =>
+          clickTarget === 'branch'
+            ? r.branch
+            : clickTarget === 'region'
+              ? r.branchRegion
+              : r.district || r.branchRegion || r.branch
+        );
+
+        document.getElementById('ma-chart1-title').textContent = `Estimated Market Size vs. Daikin Sales — ${levelLabel} (Nos.)`;
+        document.getElementById('ma-chart1-subtitle').textContent = clickTarget
+          ? `Top ${c1Rows.length} by Market Size · Click any bar to drill down`
+          : 'Selected District volume comparison (Nos.)';
+        document.getElementById('ma-chart2-title').textContent = `Share of Market (SOM %) — ${levelLabel}`;
+        document.getElementById('ma-chart2-subtitle').textContent =
+          'Daikin Sales ÷ Estimated Market Size (N/A omitted when Market Size is 0)';
+        document.getElementById('ma-chart3-title').textContent = `Billing Points vs. Non-Billing Dealers — ${levelLabel}`;
+
+        const handleBarClick = (idx) => {
+          if (!clickTarget || idx === undefined || !c1Rows[idx]) return;
+          const row = c1Rows[idx];
+          if (clickTarget === 'branch') {
+            STATE.market.branch = row.branch;
+            syncMarketDependentFilters('branch');
+            loadMarketAnalysis();
+          } else if (clickTarget === 'region') {
+            STATE.market.branch = row.branch;
+            STATE.market.region = row.branchRegion;
+            syncMarketDependentFilters('region');
+            loadMarketAnalysis();
+          } else if (clickTarget === 'district') {
+            STATE.market.branch = row.branch;
+            STATE.market.region = row.branchRegion;
+            STATE.market.district = row.district;
+            syncMarketDependentFilters('district');
+            loadMarketAnalysis();
+          }
+        };
+
+        const c1Empty = document.getElementById('ma-chart1-empty');
+        if (c1Rows.length === 0) {
+          c1Empty.textContent = 'No geographic records match the selected filters.';
+          c1Empty.classList.remove('hidden');
+        } else {
+          c1Empty.classList.add('hidden');
+        }
+
+        renderChart('ma-chart-market-vs-sales', {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Estimated Market Size (Nos.)',
+                data: c1Rows.map((r) => r.estimatedMarketSize),
+                backgroundColor: '#082b59',
+                borderRadius: 4,
+              },
+              {
+                label: 'Daikin FY 2025-26 Sales (Nos.)',
+                data: c1Rows.map((r) => r.daikinLySales),
+                backgroundColor: '#005bac',
+                borderRadius: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (_evt, elements) => {
+              if (elements && elements.length > 0) handleBarClick(elements[0].index);
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ${formatQty(ctx.parsed.y)}`,
+                },
+              },
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750', maxRotation: 35 } },
+              y: { beginAtZero: true, grid: { color: '#E2E8F0' }, ticks: { font: BASE_FONT, color: '#434750', callback: formatAxisQty } },
+            },
+          },
+        });
+
+        // Chart 2: SOM % Comparison
+        const somRows = chartRows
+          .filter((r) => r.estimatedMarketSize > 0 && r.somPct !== null)
+          .slice()
+          .sort((a, b) => (b.somPct || 0) - (a.somPct || 0))
+          .slice(0, 15);
+        const c2Empty = document.getElementById('ma-chart2-empty');
+        if (somRows.length === 0) {
+          c2Empty.textContent = 'SOM % requires Estimated Market Size > 0 in Market_Analysis.';
+          c2Empty.classList.remove('hidden');
+        } else {
+          c2Empty.classList.add('hidden');
+        }
+
+        const somLabels = somRows.map((r) =>
+          clickTarget === 'branch' ? r.branch : clickTarget === 'region' ? r.branchRegion : r.district || r.branch
+        );
+        const overallSom = data.kpis.somPct;
+
+        renderChart('ma-chart-som', {
+          type: 'bar',
+          data: {
+            labels: somLabels,
+            datasets: [
+              {
+                label: 'Daikin SOM %',
+                data: somRows.map((r) => Number((r.somPct || 0).toFixed(2))),
+                backgroundColor: somRows.map((r) =>
+                  overallSom !== null && r.somPct >= overallSom ? '#137333' : '#e31e24'
+                ),
+                borderRadius: 4,
+              },
+            ],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const row = somRows[ctx.dataIndex];
+                    return `SOM: ${ctx.parsed.x.toFixed(2)}% (Daikin: ${formatQty(row.daikinLySales)} / Market: ${formatQty(row.estimatedMarketSize)})`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                grid: { color: '#E2E8F0' },
+                ticks: { font: BASE_FONT, color: '#434750', callback: (v) => `${v}%` },
+              },
+              y: { grid: { display: false }, ticks: { font: BASE_FONT, color: '#082b59' } },
+            },
+          },
+        });
+
+        // Chart 3: Billing Points vs Non-Billing Dealers & Coverage %
+        const dealerRows = chartRows
+          .filter((r) => r.totalDealers > 0)
+          .slice()
+          .sort((a, b) => b.totalDealers - a.totalDealers)
+          .slice(0, 16);
+        const c3Empty = document.getElementById('ma-chart3-empty');
+        if (dealerRows.length === 0) {
+          c3Empty.textContent = 'No distinct dealers found in Dealer_Master for this scope.';
+          c3Empty.classList.remove('hidden');
+        } else {
+          c3Empty.classList.add('hidden');
+        }
+        const dLabels = dealerRows.map((r) =>
+          clickTarget === 'branch' ? r.branch : clickTarget === 'region' ? r.branchRegion : r.district || r.branch
+        );
+
+        renderChart('ma-chart-billing', {
+          type: 'bar',
+          data: {
+            labels: dLabels,
+            datasets: [
+              {
+                label: 'Billing Points (> 0)',
+                data: dealerRows.map((r) => r.billingPoints),
+                backgroundColor: '#137333',
+                stack: 'dealers',
+                yAxisID: 'y',
+              },
+              {
+                label: 'Non-Billing Dealers',
+                data: dealerRows.map((r) => r.nonBillingDealers),
+                backgroundColor: '#e31e24',
+                stack: 'dealers',
+                yAxisID: 'y',
+              },
+              {
+                type: 'line',
+                label: 'Billing Coverage %',
+                data: dealerRows.map((r) => (r.billingCoveragePct !== null ? Number(r.billingCoveragePct.toFixed(1)) : null)),
+                borderColor: '#082b59',
+                backgroundColor: '#082b59',
+                borderWidth: 2,
+                pointRadius: 3.5,
+                tension: 0.2,
+                yAxisID: 'y1',
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) =>
+                    ctx.dataset.yAxisID === 'y1'
+                      ? `${ctx.dataset.label}: ${ctx.parsed.y !== null ? ctx.parsed.y + '%' : 'N/A'}`
+                      : `${ctx.dataset.label}: ${Number(ctx.parsed.y).toLocaleString('en-IN')}`,
+                },
+              },
+            },
+            scales: {
+              x: { stacked: true, grid: { display: false }, ticks: { font: BASE_FONT, color: '#434750', maxRotation: 35 } },
+              y: { stacked: true, beginAtZero: true, grid: { color: '#E2E8F0' }, ticks: { font: BASE_FONT, color: '#434750' } },
+              y1: {
+                position: 'right',
+                min: 0,
+                max: 100,
+                grid: { drawOnChartArea: false },
+                ticks: { font: BASE_FONT, color: '#082b59', callback: (v) => `${v}%` },
+              },
+            },
+          },
+        });
+      }
+
+      function paintMarketDrilldownTable(data) {
+        const thead = document.getElementById('ma-drill-thead');
+        const tbody = document.getElementById('ma-drill-tbody');
+        const crumbEl = document.getElementById('ma-breadcrumb');
+        const upBtn = document.getElementById('ma-drill-up-btn');
+        const countEl = document.getElementById('ma-table-count');
+        const titleEl = document.getElementById('ma-table-title');
+        if (!thead || !tbody) return;
+
+        const level = STATE.market.drillLevel;
+        const query = String(STATE.market.tableSearch || '').trim().toLowerCase();
+
+        // Breadcrumb Navigation
+        const crumbs = [];
+        if (!STATE.market.isBranchLocked) {
+          crumbs.push({
+            label: 'All Authorised Branches',
+            active: level === 'branch',
+            action: 'reset-all',
+          });
+        }
+        if (STATE.market.branch !== 'ALL') {
+          crumbs.push({
+            label: `Branch: ${STATE.market.branch}`,
+            active: level === 'region',
+            action: 'to-branch',
+          });
+        }
+        if (STATE.market.region !== 'ALL') {
+          crumbs.push({
+            label: `Region: ${STATE.market.region}`,
+            active: level === 'district',
+            action: 'to-region',
+          });
+        }
+        if (STATE.market.district !== 'ALL') {
+          crumbs.push({
+            label: `District: ${STATE.market.district} (Dealers)`,
+            active: level === 'dealer',
+            action: 'to-district',
+          });
+        }
+
+        if (crumbEl) {
+          crumbEl.innerHTML = crumbs
+            .map(
+              (c, i) =>
+                `${i > 0 ? '<span style="color: var(--light-outline)">›</span>' : ''}<button type="button" class="ma-crumb-btn ${c.active ? 'is-current' : ''}" data-ma-crumb="${escapeHtml(c.action)}" ${c.active ? 'disabled' : ''}>${escapeHtml(c.label)}</button>`
+            )
+            .join('');
+        }
+
+        if (upBtn) {
+          const canGoUp =
+            level === 'dealer' ||
+            level === 'district' ||
+            (level === 'region' && !STATE.market.isBranchLocked);
+          upBtn.classList.toggle('hidden', !canGoUp);
+        }
+
+        if (level === 'dealer') {
+          titleEl.textContent = `Level 4 · Dealer Sales Breakdown — ${STATE.market.district} (FY 2025-26)`;
+          thead.innerHTML = `
+            <tr>
+              <th>Dealer Code</th>
+              <th>Dealer Name</th>
+              <th>Branch</th>
+              <th>Branch Region</th>
+              <th>District</th>
+              <th class="text-right">FY 2025-26 Sales (Nos.)</th>
+              <th>Billing Status</th>
+            </tr>
+          `;
+          let rows = (data.dealers || []).slice();
+          if (query) {
+            rows = rows.filter(
+              (d) =>
+                d.dealerCode.toLowerCase().includes(query) ||
+                d.dealerName.toLowerCase().includes(query) ||
+                d.billingStatus.toLowerCase().includes(query)
+            );
+          }
+          if (countEl) countEl.textContent = `${rows.length.toLocaleString('en-IN')} dealers`;
+
+          if (rows.length === 0) {
+            setPendingMessageTable(
+              'ma-drill-tbody',
+              7,
+              data.dealersIncluded
+                ? 'No distinct dealers found in Dealer_Master for this District.'
+                : 'Select a District to load distinct dealer FY 2025-26 sales.'
+            );
+            return;
+          }
+
+          tbody.innerHTML = rows
+            .map((d) => {
+              const isBilling = d.fySales > 0;
+              const isNeg = d.fySales < 0;
+              return `
+                <tr class="clickable-row" data-ma-dealer-code="${escapeHtml(d.dealerCode)}">
+                  <td><button type="button" class="dealer-link mono-code" data-ma-dealer-code="${escapeHtml(d.dealerCode)}">${escapeHtml(d.dealerCode)}</button></td>
+                  <td style="font-weight: 600">${escapeHtml(d.dealerName)}</td>
+                  <td>${escapeHtml(d.branch)}</td>
+                  <td>${escapeHtml(d.branchRegion)}</td>
+                  <td>${escapeHtml(d.district)}</td>
+                  <td class="text-right tabular-nums" style="font-weight: 600; color: ${isNeg ? 'var(--light-error)' : isBilling ? '#082b59' : 'var(--light-on-surface-variant)'}">
+                    ${escapeHtml(formatQty(d.fySales))}
+                  </td>
+                  <td>
+                    <span class="badge ${isBilling ? 'badge-success' : 'badge-error'}">${escapeHtml(d.billingStatus)}</span>
+                  </td>
+                </tr>
+              `;
+            })
+            .join('');
+          return;
+        }
+
+        const levelMeta =
+          level === 'branch'
+            ? { label: 'Level 1 · Branch Summary', colHeader: 'Branch', rows: data.branchSummary || [], drillType: 'branch' }
+            : level === 'region'
+              ? { label: 'Level 2 · Branch Region Summary', colHeader: 'Branch Region', rows: data.regionSummary || [], drillType: 'region' }
+              : { label: 'Level 3 · District Summary', colHeader: 'District', rows: data.districtSummary || [], drillType: 'district' };
+
+        titleEl.textContent = levelMeta.label;
+        thead.innerHTML = `
+          <tr>
+            <th>${escapeHtml(levelMeta.colHeader)}</th>
+            ${level !== 'branch' ? '<th>Branch</th>' : ''}
+            ${level === 'district' ? '<th>Branch Region</th>' : ''}
+            <th class="text-right">Estimated Market Size (Nos.)</th>
+            <th class="text-right">Daikin FY 25-26 Sales (Nos.)</th>
+            <th class="text-right">SOM %</th>
+            <th class="text-right">Opportunity Gap (Nos.)</th>
+            <th class="text-right">Dealers</th>
+            <th class="text-right">Billing Points</th>
+            <th class="text-right">Non-Billing</th>
+            <th class="text-right">Billing Coverage %</th>
+          </tr>
+        `;
+
+        let rows = levelMeta.rows.slice();
+        if (query) {
+          rows = rows.filter((r) =>
+            [r.branch, r.branchRegion, r.district].some((v) => String(v || '').toLowerCase().includes(query))
+          );
+        }
+        const colSpan = level === 'branch' ? 9 : level === 'region' ? 10 : 11;
+        if (countEl) countEl.textContent = `${rows.length.toLocaleString('en-IN')} rows`;
+
+        if (rows.length === 0) {
+          setPendingMessageTable('ma-drill-tbody', colSpan, 'No geographic summary rows match current filters.');
+          return;
+        }
+
+        tbody.innerHTML = rows
+          .map((r) => {
+            const primaryName =
+              level === 'branch' ? r.branch : level === 'region' ? r.branchRegion : r.district;
+            const somBadge =
+              r.somPct === null ? 'badge-neutral' : r.somPct >= (data.kpis.somPct || 0) ? 'badge-success' : 'badge-warning';
+            const covBadge =
+              r.billingCoveragePct === null
+                ? 'badge-neutral'
+                : r.billingCoveragePct >= 60
+                  ? 'badge-success'
+                  : r.billingCoveragePct >= 30
+                    ? 'badge-warning'
+                    : 'badge-error';
+            const missingMktTag = r.hasMissingMarketSize
+              ? ' <span class="badge badge-warning" title="Contains Dealer_Master sales without Market_Analysis market size">Partial Mkt</span>'
+              : '';
+
+            return `
+              <tr class="clickable-row" data-ma-drill-type="${escapeHtml(levelMeta.drillType)}" data-ma-branch="${escapeHtml(r.branch)}" data-ma-region="${escapeHtml(r.branchRegion)}" data-ma-district="${escapeHtml(r.district)}">
+                <td style="font-weight: 600; color: #005bac">
+                  <span style="text-decoration: underline">${escapeHtml(primaryName)}</span>${missingMktTag}
+                </td>
+                ${level !== 'branch' ? `<td>${escapeHtml(r.branch)}</td>` : ''}
+                ${level === 'district' ? `<td>${escapeHtml(r.branchRegion)}</td>` : ''}
+                <td class="text-right tabular-nums">${r.estimatedMarketSize > 0 ? escapeHtml(formatQty(r.estimatedMarketSize)) : '<span style="color: var(--light-on-surface-variant)">0 Nos. (N/A)</span>'}</td>
+                <td class="text-right tabular-nums" style="font-weight: 600; color: #082b59">${escapeHtml(formatQty(r.daikinLySales))}</td>
+                <td class="text-right"><span class="badge ${somBadge} tabular-nums">${escapeHtml(formatMarketPercent(r.somPct))}</span></td>
+                <td class="text-right tabular-nums">${r.opportunityGap !== null ? escapeHtml(formatQty(r.opportunityGap)) : 'N/A'}</td>
+                <td class="text-right tabular-nums">${r.totalDealers.toLocaleString('en-IN')}</td>
+                <td class="text-right tabular-nums" style="color: var(--success); font-weight: 600">${r.billingPoints.toLocaleString('en-IN')}</td>
+                <td class="text-right tabular-nums" style="color: ${r.nonBillingDealers > 0 ? '#e31e24' : 'inherit'}">${r.nonBillingDealers.toLocaleString('en-IN')}</td>
+                <td class="text-right"><span class="badge ${covBadge} tabular-nums">${escapeHtml(formatMarketPercent(r.billingCoveragePct))}</span></td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function paintMarketOpportunityMatrix(data) {
+        const gridEl = document.getElementById('ma-matrix-grid');
+        const subEl = document.getElementById('ma-matrix-subtitle');
+        const mktInput = document.getElementById('ma-matrix-mkt-cutoff');
+        const somInput = document.getElementById('ma-matrix-som-cutoff');
+        if (!gridEl) return;
+
+        const gran = STATE.market.matrixGranularity === 'region' ? 'region' : 'district';
+        const sourceRows = (gran === 'region' ? data.regionSummary : data.districtSummary).filter(
+          (r) => r.estimatedMarketSize > 0 && r.somPct !== null
+        );
+
+        const def = gran === 'region' ? data.matrixDefaults?.region : data.matrixDefaults?.district;
+        const autoMkt = Number(def?.marketSizeThreshold ?? 0);
+        const autoSom = Number(def?.somThresholdPct ?? 0);
+
+        const mktCutoff =
+          STATE.market.matrixMarketCutoff !== null && Number.isFinite(STATE.market.matrixMarketCutoff)
+            ? STATE.market.matrixMarketCutoff
+            : autoMkt;
+        const somCutoff =
+          STATE.market.matrixSomCutoff !== null && Number.isFinite(STATE.market.matrixSomCutoff)
+            ? STATE.market.matrixSomCutoff
+            : autoSom;
+
+        if (mktInput && document.activeElement !== mktInput) mktInput.value = String(mktCutoff);
+        if (somInput && document.activeElement !== somInput) somInput.value = String(somCutoff);
+
+        if (subEl) {
+          const isAuto = STATE.market.matrixMarketCutoff === null && STATE.market.matrixSomCutoff === null;
+          subEl.textContent = `Granularity: ${gran === 'region' ? 'Branch Region' : 'District'} · High Market ≥ ${formatQty(mktCutoff)} | High SOM ≥ ${somCutoff.toFixed(2)}% (${isAuto ? 'Auto Median Threshold' : 'Custom Threshold'})`;
+        }
+
+        const qPriority = []; // High Market + Low SOM
+        const qLeader = [];   // High Market + High SOM
+        const qSelective = []; // Low Market + Low SOM
+        const qNiche = [];    // Low Market + High SOM
+
+        sourceRows.forEach((r) => {
+          const highMkt = r.estimatedMarketSize >= mktCutoff;
+          const highSom = (r.somPct || 0) >= somCutoff;
+          if (highMkt && !highSom) qPriority.push(r);
+          else if (highMkt && highSom) qLeader.push(r);
+          else if (!highMkt && !highSom) qSelective.push(r);
+          else qNiche.push(r);
+        });
+
+        qPriority.sort((a, b) => (b.opportunityGap || 0) - (a.opportunityGap || 0));
+        qLeader.sort((a, b) => b.daikinLySales - a.daikinLySales);
+        qSelective.sort((a, b) => b.estimatedMarketSize - a.estimatedMarketSize);
+        qNiche.sort((a, b) => (b.somPct || 0) - (a.somPct || 0));
+
+        const renderQuad = (title, subtitle, badgeClass, quadClass, items) => {
+          const listHtml =
+            items.length === 0
+              ? '<div class="card-subtitle" style="padding: 12px 0">No geographies fall into this quadrant under active cutoffs.</div>'
+              : items
+                  .map((r) => {
+                    const name = gran === 'region' ? `${r.branchRegion} (${r.branch})` : `${r.district} (${r.branch})`;
+                    return `
+                      <button type="button" class="ma-quadrant-item" data-ma-matrix-pick="${escapeHtml(gran)}" data-ma-branch="${escapeHtml(r.branch)}" data-ma-region="${escapeHtml(r.branchRegion)}" data-ma-district="${escapeHtml(r.district)}">
+                        <span style="font-weight: 600; color: #082b59; text-align: left">${escapeHtml(name)}</span>
+                        <span class="tabular-nums" style="color: var(--light-on-surface-variant); white-space: nowrap">
+                          Mkt ${escapeHtml(formatAxisQty(r.estimatedMarketSize))} · SOM ${escapeHtml(formatMarketPercent(r.somPct))}
+                        </span>
+                      </button>
+                    `;
+                  })
+                  .join('');
+          return `
+            <div class="ma-quadrant ${quadClass}">
+              <div class="card-header">
+                <div>
+                  <h3 style="font-size: 14px; font-weight: 700; color: #082b59">${escapeHtml(title)}</h3>
+                  <p class="card-subtitle">${escapeHtml(subtitle)}</p>
+                </div>
+                <span class="badge ${badgeClass} tabular-nums">${items.length}</span>
+              </div>
+              <div class="ma-quadrant-list">${listHtml}</div>
+            </div>
+          `;
+        };
+
+        gridEl.innerHTML =
+          renderQuad(
+            'High Market Size + Low SOM %',
+            'Priority Expansion · Untapped volume & dealer activation focus',
+            'badge-error',
+            'q-priority',
+            qPriority
+          ) +
+          renderQuad(
+            'High Market Size + High SOM %',
+            'Market Leaders · Protect share & deepen SKU extraction',
+            'badge-success',
+            'q-leader',
+            qLeader
+          ) +
+          renderQuad(
+            'Low Market Size + Low SOM %',
+            'Selective Growth · Evaluate targeted sub-distributor coverage',
+            'badge-neutral',
+            'q-selective',
+            qSelective
+          ) +
+          renderQuad(
+            'Low Market Size + High SOM %',
+            'Niche Strongholds · Maintain high dealer billing loyalty',
+            'badge-info',
+            'q-niche',
+            qNiche
+          );
+      }
+
+      function paintMarketInsights(data) {
+        const grid = document.getElementById('ma-insights-grid');
+        if (!grid) return;
+        const ins = data.insights || {};
+        const scopeUnit = ins.scopeLevelLabel || 'Branch';
+
+        const formatUnitLine = (u, metricText) => {
+          if (!u) return { title: 'N/A', body: 'Insufficient Market_Analysis data in current scope.' };
+          const name = u.branchRegion ? `${u.branchRegion} (${u.branch})` : u.branch;
+          return { title: name, body: metricText(u) };
+        };
+
+        const cards = [];
+        const largestMkt = formatUnitLine(
+          ins.largestMarketUnit,
+          (u) => `Estimated Market: ${formatQty(u.estimatedMarketSize)} · Daikin: ${formatQty(u.daikinLySales)} (SOM ${formatMarketPercent(u.somPct)})`
+        );
+        cards.push({
+          label: `Largest Market ${scopeUnit}`,
+          badge: 'Market Scale',
+          badgeClass: 'badge-primary',
+          title: largestMkt.title,
+          detail: largestMkt.body,
+        });
+
+        const hiSom = formatUnitLine(
+          ins.highestSomUnit,
+          (u) => `SOM: ${formatMarketPercent(u.somPct)} · ${u.billingPoints}/${u.totalDealers} billing dealers (${formatMarketPercent(u.billingCoveragePct)})`
+        );
+        cards.push({
+          label: `Highest SOM ${scopeUnit}`,
+          badge: 'Leader',
+          badgeClass: 'badge-success',
+          title: hiSom.title,
+          detail: hiSom.body,
+        });
+
+        const loSom = formatUnitLine(
+          ins.lowestSomUnit,
+          (u) => `SOM: ${formatMarketPercent(u.somPct)} · Untapped gap: ${u.opportunityGap !== null ? formatQty(u.opportunityGap) : 'N/A'}`
+        );
+        cards.push({
+          label: `Lowest SOM ${scopeUnit}`,
+          badge: 'Growth Gap',
+          badgeClass: 'badge-error',
+          title: loSom.title,
+          detail: loSom.body,
+        });
+
+        const oppDist = ins.largestOpportunityDistrict;
+        cards.push({
+          label: 'Largest Opportunity District',
+          badge: 'White Space',
+          badgeClass: 'badge-warning',
+          title: oppDist ? `${oppDist.district} (${oppDist.branch})` : 'N/A',
+          detail: oppDist
+            ? `Untapped Gap: ${formatQty(oppDist.opportunityGap)} (Market ${formatQty(oppDist.estimatedMarketSize)} vs. Daikin ${formatQty(oppDist.daikinLySales)})`
+            : 'No district opportunity data available.',
+        });
+
+        const zeroDists = Array.isArray(ins.zeroBillingDistricts) ? ins.zeroBillingDistricts : [];
+        cards.push({
+          label: 'Zero-Billing Districts',
+          badge: `${Number(ins.zeroBillingDistrictsCount || zeroDists.length)} Found`,
+          badgeClass: zeroDists.length > 0 ? 'badge-error' : 'badge-success',
+          title: zeroDists.length > 0 ? zeroDists.slice(0, 3).map((d) => d.district).join(', ') : 'None (100% Active Districts)',
+          detail:
+            zeroDists.length > 0
+              ? `Combined Market Size at zero Daikin billing: ${formatQty(zeroDists.reduce((s, d) => s + (d.estimatedMarketSize || 0), 0))}`
+              : 'All authorised districts in current scope have at least 1 billing point.',
+        });
+
+        const lowCovDists = Array.isArray(ins.lowCoverageDistricts) ? ins.lowCoverageDistricts : [];
+        const worstCov = lowCovDists[0];
+        cards.push({
+          label: 'Lowest Billing Coverage District',
+          badge: 'Activation Focus',
+          badgeClass: 'badge-warning',
+          title: worstCov ? `${worstCov.district} (${worstCov.branch})` : 'N/A',
+          detail: worstCov
+            ? `${formatMarketPercent(worstCov.billingCoveragePct)} coverage (${worstCov.billingPoints}/${worstCov.totalDealers} billing · ${worstCov.nonBillingDealers} non-billing)`
+            : 'No dealer coverage records available.',
+        });
+
+        grid.innerHTML = cards
+          .map(
+            (c) => `
+            <article class="ma-insight-card">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                <span class="field-label">${escapeHtml(c.label)}</span>
+                <span class="badge ${c.badgeClass}">${escapeHtml(c.badge)}</span>
+              </div>
+              <div style="font-family: var(--font-headline); font-size: 15px; font-weight: 700; color: #082b59">${escapeHtml(c.title)}</div>
+              <div class="card-subtitle">${escapeHtml(c.detail)}</div>
+            </article>
+          `
+          )
+          .join('');
+      }
+
+      function paintMarketReconciliation(data) {
+        const recon = data.reconciliation || {};
+        const tab = STATE.market.reconciliationTab || 'unmatched-market';
+        const mktRows = recon.unmatchedMarketRows || [];
+        const dlrRows = recon.unmatchedDealerGeoRows || [];
+        const fyCols = data.detectedMonths || [];
+
+        const mktCntEl = document.getElementById('ma-recon-mkt-count');
+        const dlrCntEl = document.getElementById('ma-recon-dlr-count');
+        const colCntEl = document.getElementById('ma-recon-col-count');
+        if (mktCntEl) mktCntEl.textContent = String(recon.unmatchedMarketCount || mktRows.length);
+        if (dlrCntEl) dlrCntEl.textContent = String(recon.unmatchedDealerGeoCount || dlrRows.length);
+        if (colCntEl) colCntEl.textContent = String(fyCols.length);
+
+        const summaryEl = document.getElementById('ma-recon-summary');
+        if (summaryEl) {
+          summaryEl.innerHTML = `
+            <span class="badge badge-success tabular-nums">Matched Geographies: ${(recon.matchedGeoCount || 0).toLocaleString('en-IN')}</span>
+            <span class="badge badge-info tabular-nums">Matched Market Size: ${escapeHtml(formatQty(recon.matchedMarketSize || 0))}</span>
+            <span class="badge badge-info tabular-nums">Matched Daikin Sales: ${escapeHtml(formatQty(recon.matchedDaikinSales || 0))}</span>
+            <span class="badge ${recon.matchedSomPct !== null ? 'badge-primary' : 'badge-neutral'} tabular-nums">Matched SOM: ${escapeHtml(formatMarketPercent(recon.matchedSomPct))}</span>
+            <span class="badge ${(recon.unmatchedDaikinSales || 0) > 0 ? 'badge-warning' : 'badge-neutral'} tabular-nums">Unmatched Dealer Sales: ${escapeHtml(formatQty(recon.unmatchedDaikinSales || 0))}</span>
+            <span class="badge ${(recon.duplicateMarketRowsCount || 0) > 0 ? 'badge-warning' : 'badge-neutral'} tabular-nums">Merged Market Duplicates: ${recon.duplicateMarketRowsCount || 0}</span>
+          `;
+        }
+
+        const thead = document.getElementById('ma-recon-thead');
+        const tbody = document.getElementById('ma-recon-tbody');
+        if (!thead || !tbody) return;
+
+        if (tab === 'unmatched-market') {
+          thead.innerHTML = `
+            <tr>
+              <th>Branch</th>
+              <th>Branch Region</th>
+              <th>District</th>
+              <th class="text-right">Estimated Market Size (Nos.)</th>
+              <th>Reconciliation Status</th>
+            </tr>
+          `;
+          if (mktRows.length === 0) {
+            setPendingMessageTable('ma-recon-tbody', 5, 'All Market_Analysis rows matched Dealer_Master geographies.');
+            return;
+          }
+          tbody.innerHTML = mktRows
+            .map(
+              (r) => `
+              <tr>
+                <td style="font-weight: 600">${escapeHtml(r.branch)}</td>
+                <td>${escapeHtml(r.branchRegion)}</td>
+                <td>${escapeHtml(r.district)}</td>
+                <td class="text-right tabular-nums">${escapeHtml(formatQty(r.estimatedMarketSize))}</td>
+                <td><span class="badge badge-warning">${escapeHtml(r.reason || 'No Dealer_Master match')}</span></td>
+              </tr>
+            `
+            )
+            .join('');
+        } else if (tab === 'unmatched-dealers') {
+          thead.innerHTML = `
+            <tr>
+              <th>Branch</th>
+              <th>Branch Region</th>
+              <th>District</th>
+              <th class="text-right">Dealers</th>
+              <th class="text-right">Billing Points</th>
+              <th class="text-right">FY 2025-26 Sales (Nos.)</th>
+              <th>Reconciliation Status</th>
+            </tr>
+          `;
+          if (dlrRows.length === 0) {
+            setPendingMessageTable('ma-recon-tbody', 7, 'All Dealer_Master geographies matched Market_Analysis.');
+            return;
+          }
+          tbody.innerHTML = dlrRows
+            .map(
+              (r) => `
+              <tr>
+                <td style="font-weight: 600">${escapeHtml(r.branch)}</td>
+                <td>${escapeHtml(r.branchRegion)}</td>
+                <td>${escapeHtml(r.district)}</td>
+                <td class="text-right tabular-nums">${Number(r.totalDealers || 0).toLocaleString('en-IN')}</td>
+                <td class="text-right tabular-nums">${Number(r.billingPoints || 0).toLocaleString('en-IN')}</td>
+                <td class="text-right tabular-nums" style="font-weight: 600">${escapeHtml(formatQty(r.daikinLySales))}</td>
+                <td><span class="badge badge-error">${escapeHtml(r.reason || 'Missing in Market_Analysis')}</span></td>
+              </tr>
+            `
+            )
+            .join('');
+        } else {
+          thead.innerHTML = `
+            <tr>
+              <th>#</th>
+              <th>Sheet Header Detected</th>
+              <th>Normalized Month</th>
+              <th>Month Key</th>
+            </tr>
+          `;
+          if (fyCols.length === 0) {
+            setPendingMessageTable('ma-recon-tbody', 4, 'No FY 2025-26 monthly columns were detected in Dealer_Master.');
+            return;
+          }
+          tbody.innerHTML = fyCols
+            .map(
+              (m, idx) => `
+              <tr>
+                <td class="tabular-nums">${idx + 1}</td>
+                <td class="mono-code">${escapeHtml(m.header || m.label)}</td>
+                <td>${escapeHtml(m.label || m.monthShort)}</td>
+                <td class="mono-code">${escapeHtml(m.key)}</td>
+              </tr>
+            `
+            )
+            .join('');
+        }
+      }
+
+      function paintMarketAnalysisModule(data) {
+        STATE.market.data = data;
+        const wrap = document.getElementById('ma-content-wrap');
+        if (wrap) wrap.classList.remove('exec-loading');
+
+        const monthsCount = (data.detectedMonths || []).length;
+        const expected = Number(data.expectedMonthsCount || 12);
+        const monthsBadge = document.getElementById('ma-months-badge');
+        if (monthsBadge) {
+          monthsBadge.textContent = `FY 2025-26 (${monthsCount}/${expected} mos)`;
+          monthsBadge.className = `badge ${monthsCount === expected ? 'badge-success' : 'badge-warning'} tabular-nums`;
+        }
+
+        const statusSummary = document.getElementById('ma-status-summary');
+        if (statusSummary) {
+          const scopeLabel = [
+            STATE.market.branch !== 'ALL' ? STATE.market.branch : 'All Authorised Branches',
+            STATE.market.region !== 'ALL' ? STATE.market.region : null,
+            STATE.market.district !== 'ALL' ? STATE.market.district : null,
+          ]
+            .filter(Boolean)
+            .join(' › ');
+          statusSummary.textContent = `${data.fyLabel} · Scope: ${scopeLabel}`;
+        }
+
+        // Warnings for unmatched reconciliation or Category Head scope
+        const warnBanner = document.getElementById('ma-warning-banner');
+        const warnText = document.getElementById('ma-warning-text');
+        const warnings = [];
+        if (data.scope?.isCategoryScoped && data.scope?.scopedCategory) {
+          warnings.push(
+            `Category Head Scope (${escapeHtml(data.scope.scopedCategory)}): Daikin Sales & Dealer counts reflect only your authorised category within ${escapeHtml(data.scope.lockedBranch || 'assigned branch')}, while Market Size reflects total District industry volume.`
+          );
+        }
+        if (data.reconciliation && !data.reconciliation.isSomComplete) {
+          const parts = [];
+          if (data.reconciliation.unmatchedDealerGeoCount > 0) {
+            parts.push(
+              `${data.reconciliation.unmatchedDealerGeoCount} Dealer_Master geography(s) (${formatQty(data.reconciliation.unmatchedDaikinSales)}) have no matching Market_Analysis row`
+            );
+          }
+          if (data.reconciliation.unmatchedMarketCount > 0) {
+            parts.push(
+              `${data.reconciliation.unmatchedMarketCount} Market_Analysis district(s) (${formatQty(data.reconciliation.unmatchedMarketSize)} Market Size) have no matching dealers in Dealer_Master`
+            );
+          }
+          warnings.push(
+            `Reconciliation Notice: ${parts.join(' · ')}. Review the Reconciliation panel below before final SOM sign-off.`
+          );
+        }
+        if (monthsCount < expected) {
+          warnings.push(
+            `FY 2025-26 Column Notice: Detected ${monthsCount} of ${expected} monthly columns in Dealer_Master.`
+          );
+        }
+
+        if (warnBanner && warnText) {
+          if (warnings.length > 0) {
+            warnText.innerHTML = warnings.join('<br />');
+            warnBanner.classList.remove('hidden');
+          } else {
+            warnBanner.classList.add('hidden');
+          }
+        }
+
+        // KPI Cards
+        const k = data.kpis || {};
+        document.getElementById('ma-kpi-market-size').textContent = formatQty(k.estimatedMarketSize);
+        document.getElementById('ma-kpi-daikin-sales').textContent = formatQty(k.daikinLySales);
+        document.getElementById('ma-kpi-som-pct').textContent = formatMarketPercent(k.somPct);
+        const somBadgeEl = document.getElementById('ma-kpi-som-badge');
+        if (somBadgeEl) {
+          somBadgeEl.textContent = k.somPct !== null ? `${Number(k.somPct).toFixed(2)}% SOM` : 'N/A';
+          somBadgeEl.className = `badge ${k.somPct === null ? 'badge-neutral' : 'badge-info'} tabular-nums`;
+        }
+        document.getElementById('ma-kpi-total-dealers').textContent = Number(k.totalDealers || 0).toLocaleString('en-IN');
+        document.getElementById('ma-kpi-billing-points').textContent = Number(k.billingPoints || 0).toLocaleString('en-IN');
+        const covStr = formatMarketPercent(k.billingCoveragePct);
+        document.getElementById('ma-kpi-coverage-badge').textContent = `Coverage: ${covStr}`;
+        document.getElementById('ma-kpi-coverage-meta').textContent = `Billing Coverage %: ${covStr} of Distinct Dealers`;
+        document.getElementById('ma-kpi-non-billing').textContent = Number(k.nonBillingDealers || 0).toLocaleString('en-IN');
+        const nonCov =
+          k.totalDealers > 0 && Number.isFinite(k.nonBillingDealers)
+            ? `${((k.nonBillingDealers / k.totalDealers) * 100).toFixed(1)}% inactive in FY 2025-26`
+            : 'No dealers in scope';
+        document.getElementById('ma-kpi-non-billing-meta').textContent = nonCov;
+
+        paintMarketCharts(data);
+        paintMarketDrilldownTable(data);
+        paintMarketOpportunityMatrix(data);
+        paintMarketInsights(data);
+        paintMarketReconciliation(data);
+      }
+
+      async function loadMarketAnalysis({ forceRefresh = false } = {}) {
+        if (!STATE.auth.authenticated) return;
+        const reqId = ++STATE.marketReqSeq;
+        const scopePrefix = getAuthScopeCachePrefix();
+
+        if (forceRefresh) {
+          STATE.marketBootstrapCache.delete(scopePrefix);
+          STATE.marketCache.clear();
+        }
+
+        paintMarketAnalysisLoading();
+
+        try {
+          if (!STATE.market.bootstrap || !STATE.marketBootstrapCache.has(scopePrefix)) {
+            const bootRaw = await jsonpRequest(API_ACTIONS.getMarketAnalysisBootstrap);
+            if (reqId !== STATE.marketReqSeq) return;
+            const boot = normalizeMarketBootstrapResponse(bootRaw);
+            STATE.marketBootstrapCache.set(scopePrefix, boot);
+            STATE.market.bootstrap = boot;
+            syncMarketDependentFilters();
+          }
+
+          const reqParams = {};
+          if (STATE.market.branch && STATE.market.branch !== 'ALL') reqParams.branch = STATE.market.branch;
+          if (STATE.market.region && STATE.market.region !== 'ALL') reqParams.branchRegion = STATE.market.region;
+          if (STATE.market.district && STATE.market.district !== 'ALL') reqParams.district = STATE.market.district;
+
+          const dataKey = `${scopePrefix}::${JSON.stringify(reqParams)}`;
+          let data;
+          if (!forceRefresh && STATE.marketCache.has(dataKey)) {
+            data = STATE.marketCache.get(dataKey);
+          } else {
+            const raw = await jsonpRequest(API_ACTIONS.getMarketAnalysis, reqParams);
+            if (reqId !== STATE.marketReqSeq) return;
+            data = normalizeMarketAnalysisResponse(raw);
+            STATE.marketCache.set(dataKey, data);
+          }
+
+          paintMarketAnalysisModule(data);
+        } catch (err) {
+          if (reqId !== STATE.marketReqSeq) return;
+          if (err?.isAuthDenied) {
+            STATE.auth.authenticated = false;
+            STATE.auth.accessDenied = true;
+            showBootState('access-denied', 'Access Denied', err.message);
+            return;
+          }
+          const wrap = document.getElementById('ma-content-wrap');
+          if (wrap) wrap.classList.remove('exec-loading');
+          const errBox = document.getElementById('ma-error-banner');
+          const errMsg = document.getElementById('ma-error-message');
+          if (errMsg) errMsg.textContent = err?.message || 'Failed to load Market Analysis module.';
+          if (errBox) errBox.classList.remove('hidden');
+        }
+      }
+
+      function renderMarketAnalysisModule() {
+        return loadMarketAnalysis();
       }
 
       /* --------------------------------------------------------------------------
@@ -7158,7 +8783,7 @@
         if (STATE.route === 'branch-performance') return renderBranchPerformance();
         if (STATE.route === 'category-analysis') return renderCategoryAnalysis();
         if (STATE.route === 'monthly-sales') return renderMonthlySalesModule();
-        else if (STATE.route === 'dealer-ranking') renderDealerRankingModule();
+        if (STATE.route === 'market-analysis') return renderMarketAnalysisModule();
         else if (STATE.route === 'dealer-profile') return renderDealerProfile();
         else if (STATE.route === 'data-quality') renderDataQuality();
         else if (STATE.route === 'user-management') renderUserManagement();
@@ -7190,7 +8815,18 @@
         STATE.branchCache.clear();
         STATE.categoryCache.clear();
         STATE.monthlyCache.clear();
+        STATE.marketBootstrapCache.clear();
+        STATE.marketCache.clear();
         STATE.profileCache.clear();
+        STATE.market.branch = 'ALL';
+        STATE.market.region = 'ALL';
+        STATE.market.district = 'ALL';
+        STATE.market.drillLevel = 'branch';
+        STATE.market.tableSearch = '';
+        STATE.market.matrixMarketCutoff = null;
+        STATE.market.matrixSomCutoff = null;
+        STATE.market.data = null;
+        STATE.market.bootstrap = null;
         STATE.dp.pageCache.clear();
         STATE.dp.fullDatasetCache.clear();
         STATE.dp.records = [];
@@ -7511,13 +9147,161 @@
           renderExecutiveRankingTable(STATE.dashboardData);
         });
 
-        // Full Ranking Tabs
-        document.querySelectorAll('[data-rank-mode]').forEach((btn) => {
+        // Market Analysis Controls
+        document.getElementById('ma-refresh-btn').addEventListener('click', () => {
+          loadMarketAnalysis({ forceRefresh: true });
+        });
+        document.getElementById('ma-retry-btn').addEventListener('click', () => {
+          loadMarketAnalysis({ forceRefresh: true });
+        });
+        document.getElementById('ma-filter-branch').addEventListener('change', (e) => {
+          if (STATE.market.isBranchLocked) return;
+          STATE.market.branch = e.target.value;
+          STATE.market.matrixMarketCutoff = null;
+          STATE.market.matrixSomCutoff = null;
+          syncMarketDependentFilters('branch');
+          loadMarketAnalysis();
+        });
+        document.getElementById('ma-filter-region').addEventListener('change', (e) => {
+          STATE.market.region = e.target.value;
+          STATE.market.matrixMarketCutoff = null;
+          STATE.market.matrixSomCutoff = null;
+          syncMarketDependentFilters('region');
+          loadMarketAnalysis();
+        });
+        document.getElementById('ma-filter-district').addEventListener('change', (e) => {
+          STATE.market.district = e.target.value;
+          syncMarketDependentFilters('district');
+          loadMarketAnalysis();
+        });
+        document.getElementById('ma-reset-btn').addEventListener('click', () => {
+          STATE.market.branch = STATE.market.isBranchLocked ? STATE.market.lockedBranch : 'ALL';
+          STATE.market.region = 'ALL';
+          STATE.market.district = 'ALL';
+          STATE.market.tableSearch = '';
+          const searchEl = document.getElementById('ma-table-search');
+          if (searchEl) searchEl.value = '';
+          STATE.market.matrixMarketCutoff = null;
+          STATE.market.matrixSomCutoff = null;
+          syncMarketDependentFilters();
+          loadMarketAnalysis();
+        });
+        document.getElementById('ma-drill-up-btn').addEventListener('click', () => {
+          if (STATE.market.drillLevel === 'dealer') {
+            STATE.market.district = 'ALL';
+            syncMarketDependentFilters('region');
+            loadMarketAnalysis();
+          } else if (STATE.market.drillLevel === 'district') {
+            STATE.market.region = 'ALL';
+            STATE.market.district = 'ALL';
+            syncMarketDependentFilters('branch');
+            loadMarketAnalysis();
+          } else if (STATE.market.drillLevel === 'region' && !STATE.market.isBranchLocked) {
+            STATE.market.branch = 'ALL';
+            STATE.market.region = 'ALL';
+            STATE.market.district = 'ALL';
+            syncMarketDependentFilters();
+            loadMarketAnalysis();
+          }
+        });
+        document.getElementById('ma-breadcrumb').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-ma-crumb]');
+          if (!btn || btn.disabled) return;
+          const action = btn.getAttribute('data-ma-crumb');
+          if (action === 'reset-all' && !STATE.market.isBranchLocked) {
+            STATE.market.branch = 'ALL';
+            STATE.market.region = 'ALL';
+            STATE.market.district = 'ALL';
+            syncMarketDependentFilters();
+            loadMarketAnalysis();
+          } else if (action === 'to-branch') {
+            STATE.market.region = 'ALL';
+            STATE.market.district = 'ALL';
+            syncMarketDependentFilters('branch');
+            loadMarketAnalysis();
+          } else if (action === 'to-region') {
+            STATE.market.district = 'ALL';
+            syncMarketDependentFilters('region');
+            loadMarketAnalysis();
+          }
+        });
+        document.getElementById('ma-table-search').addEventListener('input', (e) => {
+          STATE.market.tableSearch = e.target.value;
+          if (STATE.market.data) paintMarketDrilldownTable(STATE.market.data);
+        });
+        document.getElementById('ma-drill-tbody').addEventListener('click', (e) => {
+          const dealerBtn = e.target.closest('[data-ma-dealer-code]');
+          if (dealerBtn) {
+            const code = dealerBtn.getAttribute('data-ma-dealer-code');
+            if (code) navigateTo('dealer-profile', code);
+            return;
+          }
+          const drillRow = e.target.closest('[data-ma-drill-type]');
+          if (!drillRow) return;
+          const type = drillRow.getAttribute('data-ma-drill-type');
+          if (type === 'branch') {
+            STATE.market.branch = drillRow.getAttribute('data-ma-branch') || 'ALL';
+            syncMarketDependentFilters('branch');
+            loadMarketAnalysis();
+          } else if (type === 'region') {
+            STATE.market.branch = drillRow.getAttribute('data-ma-branch') || STATE.market.branch;
+            STATE.market.region = drillRow.getAttribute('data-ma-region') || 'ALL';
+            syncMarketDependentFilters('region');
+            loadMarketAnalysis();
+          } else if (type === 'district') {
+            STATE.market.branch = drillRow.getAttribute('data-ma-branch') || STATE.market.branch;
+            STATE.market.region = drillRow.getAttribute('data-ma-region') || STATE.market.region;
+            STATE.market.district = drillRow.getAttribute('data-ma-district') || 'ALL';
+            syncMarketDependentFilters('district');
+            loadMarketAnalysis();
+          }
+        });
+        document.querySelectorAll('[data-ma-matrix-gran]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            STATE.fullRankingMode = btn.getAttribute('data-rank-mode');
-            document.querySelectorAll('[data-rank-mode]').forEach((b) => b.classList.remove('is-active'));
+            STATE.market.matrixGranularity = btn.getAttribute('data-ma-matrix-gran');
+            STATE.market.matrixMarketCutoff = null;
+            STATE.market.matrixSomCutoff = null;
+            document.querySelectorAll('[data-ma-matrix-gran]').forEach((b) => b.classList.remove('is-active'));
             btn.classList.add('is-active');
-            renderDealerRankingModule();
+            if (STATE.market.data) paintMarketOpportunityMatrix(STATE.market.data);
+          });
+        });
+        document.getElementById('ma-matrix-mkt-cutoff').addEventListener('input', (e) => {
+          const v = e.target.value === '' ? null : Number(e.target.value);
+          STATE.market.matrixMarketCutoff = v !== null && Number.isFinite(v) && v >= 0 ? v : null;
+          if (STATE.market.data) paintMarketOpportunityMatrix(STATE.market.data);
+        });
+        document.getElementById('ma-matrix-som-cutoff').addEventListener('input', (e) => {
+          const v = e.target.value === '' ? null : Number(e.target.value);
+          STATE.market.matrixSomCutoff = v !== null && Number.isFinite(v) && v >= 0 ? v : null;
+          if (STATE.market.data) paintMarketOpportunityMatrix(STATE.market.data);
+        });
+        document.getElementById('ma-matrix-auto-btn').addEventListener('click', () => {
+          STATE.market.matrixMarketCutoff = null;
+          STATE.market.matrixSomCutoff = null;
+          if (STATE.market.data) paintMarketOpportunityMatrix(STATE.market.data);
+        });
+        document.getElementById('ma-matrix-grid').addEventListener('click', (e) => {
+          const item = e.target.closest('[data-ma-matrix-pick]');
+          if (!item) return;
+          const gran = item.getAttribute('data-ma-matrix-pick');
+          STATE.market.branch = item.getAttribute('data-ma-branch') || STATE.market.branch;
+          STATE.market.region = item.getAttribute('data-ma-region') || 'ALL';
+          if (gran === 'district') {
+            STATE.market.district = item.getAttribute('data-ma-district') || 'ALL';
+            syncMarketDependentFilters('district');
+          } else {
+            STATE.market.district = 'ALL';
+            syncMarketDependentFilters('region');
+          }
+          loadMarketAnalysis();
+        });
+        document.querySelectorAll('[data-ma-recon-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            STATE.market.reconciliationTab = btn.getAttribute('data-ma-recon-tab');
+            document.querySelectorAll('[data-ma-recon-tab]').forEach((b) => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            if (STATE.market.data) paintMarketReconciliation(STATE.market.data);
           });
         });
 
