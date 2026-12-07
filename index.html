@@ -1894,10 +1894,18 @@
             <section class="card">
               <div class="card-header">
                 <div>
-                  <h2 class="card-title">Multi-Year Monthly Sales Trajectory (Apr 2021 – Nov 2026)</h2>
+                  <h2 id="monthly-chart-title" class="card-title">Multi-Year Monthly Sales Trajectory (Apr 2021 – Nov 2026)</h2>
                   <p id="monthly-module-subtitle" class="card-subtitle">
-                    Dynamic monthly headers detected from Dealer_Master (68 monthly periods)
+                    Dynamic monthly headers detected from Dealer_Master
                   </p>
+                </div>
+                <div class="legend-row">
+                  <span class="legend-item">
+                    <span class="legend-dot" style="background: var(--daikin-navy)"></span> All Months
+                  </span>
+                  <span class="legend-item">
+                    <span class="legend-dot" style="background: var(--daikin-blue)"></span> Selected FY / Period
+                  </span>
                 </div>
               </div>
               <div class="chart-box chart-box-tall">
@@ -1909,7 +1917,7 @@
               <div class="table-toolbar">
                 <div>
                   <h2 class="card-title">Monthly Sales Breakdown &amp; Comparable YoY</h2>
-                  <p class="card-subtitle">Selected Financial Year monthly unit performance vs. prior FY</p>
+                  <p id="monthly-table-subtitle" class="card-subtitle">Selected Financial Year monthly unit performance vs. prior FY</p>
                 </div>
                 <span id="monthly-table-badge" class="badge badge-info">Apr – Mar</span>
               </div>
@@ -3043,6 +3051,7 @@
         dealerCatalogCache: new Map(),
         branchCache: new Map(),
         categoryCache: new Map(),
+        monthlyCache: new Map(),
         profileCache: new Map(),
         dashboardData: null,
         dashboardFilterKey: '',
@@ -3051,6 +3060,7 @@
         dashboardReqSeq: 0,
         branchReqSeq: 0,
         categoryReqSeq: 0,
+        monthlyReqSeq: 0,
         profileReqSeq: 0,
         filterReqSeq: 0,
         cascadeCycleSeq: 0,
@@ -5926,21 +5936,517 @@
         return loadCategoryAnalysis();
       }
 
-      function renderMonthlySalesModule() {
-        document.getElementById('monthly-module-subtitle').textContent =
-          'Multi-year monthly trajectory connects via ?action=getMonthlySales.';
-        document.getElementById('monthly-table-badge').textContent =
-          document.getElementById('filter-fy')?.value || 'FY';
+      /* --------------------------------------------------------------------------
+         PHASE 7A: MONTHLY SALES ANALYSIS (?action=getMonthlySales)
+         -------------------------------------------------------------------------- */
+      function buildMonthlyScopeFilterParams() {
+        const params = buildGlobalFilterParams();
+        delete params.fy;
+        delete params.financialYear;
+        delete params.month;
+        delete params.period;
+        delete params.periodType;
+        delete params.periodMonths;
+        delete params.fyComparisonMode;
+        return params;
+      }
+
+      function normalizeFyKeyClient(raw) {
+        const s = String(raw ?? '').trim();
+        const m = s.match(/(?:FY\s*)?(20\d{2})\s*[–-]\s*(\d{2,4})/i);
+        if (m) {
+          const endShort = m[2].length === 4 ? m[2].slice(-2) : m[2].padStart(2, '0');
+          return `${m[1]}-${endShort}`;
+        }
+        return '';
+      }
+
+      function getKnownFinancialYearsList() {
+        const fySet = new Set();
+        (STATE.bootstrapMeta.financialYears || []).forEach((item) => {
+          const opt = normalizeSelectOption(item);
+          const norm = normalizeFyKeyClient(opt?.value || opt?.label || '');
+          if (norm) fySet.add(norm);
+        });
+        (STATE.bootstrapMeta.monthHeaders || []).forEach((h) => {
+          const norm = normalizeFyKeyClient(h?.fyKey || h?.fyLabel || '');
+          if (norm) fySet.add(norm);
+        });
+        const selNorm = normalizeFyKeyClient(STATE.filters.fy);
+        if (selNorm) {
+          fySet.add(selNorm);
+          const prev = getPreviousFyKey(selNorm);
+          if (prev && fySet.size === 1) fySet.add(prev);
+        }
+        return Array.from(fySet).sort((a, b) => a.localeCompare(b));
+      }
+
+      function normalizeMonthlySalesResponse(raw, fallbackFy = '') {
+        if (isFailurePayload(raw)) {
+          const err = new Error(extractErrorMessage(raw, 'Unable to load Monthly Sales Analysis from Apps Script API.'));
+          err.isAuthDenied = isAuthFailurePayload(raw);
+          throw err;
+        }
+        const d = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+        const rows = Array.isArray(d.monthlySales)
+          ? d.monthlySales
+          : Array.isArray(d.months)
+            ? d.months
+            : Array.isArray(d.rows)
+              ? d.rows
+              : [];
+
+        return rows.map((m, idx) => {
+          const monthKey = String(m?.month ?? m?.monthKey ?? '').trim();
+          const rawLabel = String(m?.label ?? monthKey ?? '').trim();
+          const parsed = parseDateHeaderEntry(monthKey || rawLabel);
+          const monthShort = parsed
+            ? parsed.monthLabel
+            : parseStandaloneMonthName(rawLabel) || rawLabel.slice(0, 3);
+          const fy =
+            normalizeFyKeyClient(m?.financialYear ?? m?.fy ?? fallbackFy) ||
+            (parsed ? normalizeFyKeyClient(parsed.fyKey) : '') ||
+            fallbackFy;
+          const sortKey =
+            /^\d{4}-\d{2}$/.test(monthKey)
+              ? monthKey
+              : parsed
+                ? `${parsed.year}-${String(parsed.monthIndex + 1).padStart(2, '0')}`
+                : `${fy || '9999'}-${String(idx).padStart(2, '0')}`;
+          const sales = toFiniteNumber(m?.sales ?? m?.qty ?? m?.totalSales ?? m?.value) ?? 0;
+          const activeRaw = toFiniteNumber(m?.activeDealers ?? m?.activeDealerCount ?? m?.activeCount);
+          const activeDealers = activeRaw !== null ? Math.max(0, Math.round(activeRaw)) : null;
+          const explicitAvg = toFiniteNumber(m?.avgSalesPerActiveDealer ?? m?.avgPerActiveDealer ?? m?.avgSales);
+          const avgSales =
+            explicitAvg !== null
+              ? explicitAvg
+              : activeDealers !== null && activeDealers > 0
+                ? sales / activeDealers
+                : null;
+
+          return {
+            monthKey: monthKey || sortKey,
+            sortKey,
+            label: parsed ? `${parsed.monthLabel} ${String(parsed.year).slice(-2)}` : rawLabel || monthKey,
+            rawLabel,
+            monthShort,
+            financialYear: fy,
+            sales,
+            activeDealers,
+            avgSales,
+          };
+        });
+      }
+
+      function formatSignedQty(val) {
+        if (typeof val !== 'number' || !Number.isFinite(val)) return 'N/A';
+        if (val > 0) return `+${formatQty(val)}`;
+        return formatQty(val);
+      }
+
+      function paintMonthlySalesLoading() {
+        const subEl = document.getElementById('monthly-module-subtitle');
+        const badgeEl = document.getElementById('monthly-table-badge');
+        const tbody = document.getElementById('monthly-analysis-tbody');
+        const caption = getActivePeriodSummaryCaption();
+
+        if (subEl) subEl.textContent = 'Loading multi-year monthly sales trajectory (?action=getMonthlySales)…';
+        if (badgeEl) badgeEl.textContent = caption;
+        if (tbody) {
+          tbody.innerHTML = Array.from({ length: 6 })
+            .map(
+              () => `
+              <tr>
+                <td><div class="skeleton-bar" style="width: 72px"></div></td>
+                <td><div class="skeleton-bar" style="width: 96px; margin-left: auto"></div></td>
+                <td><div class="skeleton-bar" style="width: 96px; margin-left: auto"></div></td>
+                <td><div class="skeleton-bar" style="width: 110px; margin-left: auto"></div></td>
+                <td><div class="skeleton-bar" style="width: 60px; margin-left: auto"></div></td>
+                <td><div class="skeleton-bar" style="width: 80px; margin-left: auto"></div></td>
+              </tr>`
+            )
+            .join('');
+        }
+      }
+
+      function paintMonthlySalesModule(allRows, periodDashboard = null, errorMessage = '') {
+        const chartTitleEl = document.getElementById('monthly-chart-title');
+        const subEl = document.getElementById('monthly-module-subtitle');
+        const tableSubEl = document.getElementById('monthly-table-subtitle');
+        const badgeEl = document.getElementById('monthly-table-badge');
+        const tbody = document.getElementById('monthly-analysis-tbody');
+        const periodCaption = getActivePeriodSummaryCaption();
+
+        if (badgeEl) badgeEl.textContent = periodCaption;
+
+        if (errorMessage) {
+          if (subEl) subEl.textContent = 'Unable to load monthly sales trajectory.';
+          renderChart('monthly-full-chart', {
+            type: 'line',
+            data: { labels: [], datasets: [] },
+            options: { responsive: true, maintainAspectRatio: false },
+          });
+          if (tbody) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="6">
+                  <div class="state-box">
+                    <span class="material-symbols-outlined" style="font-size: 28px; color: var(--light-error)" aria-hidden="true">error</span>
+                    <p style="color: var(--light-error); font-weight: 600">${escapeHtml(errorMessage)}</p>
+                    <button type="button" id="monthly-retry-btn" class="btn btn-secondary">Retry</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+            document.getElementById('monthly-retry-btn')?.addEventListener('click', () => {
+              loadMonthlySalesAnalysis({ forceRefresh: true });
+            });
+          }
+          return;
+        }
+
+        const rows = Array.isArray(allRows) ? allRows : [];
+        if (rows.length === 0) {
+          if (chartTitleEl) chartTitleEl.textContent = 'Multi-Year Monthly Sales Trajectory (Nos.)';
+          if (subEl) subEl.textContent = 'No monthly sales records match the active global filters.';
+          if (tableSubEl) tableSubEl.textContent = 'No records available for selected Financial Year and filters.';
+          renderChart('monthly-full-chart', {
+            type: 'line',
+            data: { labels: [], datasets: [] },
+            options: { responsive: true, maintainAspectRatio: false },
+          });
+          setPendingMessageTable(
+            'monthly-analysis-tbody',
+            6,
+            'No monthly sales records match the active global filters.'
+          );
+          return;
+        }
+
+        const availableFys = Array.from(new Set(rows.map((r) => r.financialYear).filter(Boolean))).sort();
+        const periodMeta = getSelectedPeriodMeta(STATE.filters.month);
+
+        // Determine if a specific dated month (e.g. Nov-21 / 2021-11) is chosen
+        let matchedDatedRow = null;
+        if (periodMeta.periodType === 'month' && /\d/.test(periodMeta.code)) {
+          const targetParsed = parseDateHeaderEntry(periodMeta.code);
+          const targetSortKey = targetParsed
+            ? `${targetParsed.year}-${String(targetParsed.monthIndex + 1).padStart(2, '0')}`
+            : '';
+          matchedDatedRow =
+            rows.find(
+              (r) =>
+                (targetSortKey && r.sortKey === targetSortKey) ||
+                r.monthKey.toLowerCase() === periodMeta.code.toLowerCase() ||
+                r.rawLabel.toLowerCase() === periodMeta.code.toLowerCase()
+            ) || null;
+        }
+
+        const effectiveFy = matchedDatedRow?.financialYear
+          ? matchedDatedRow.financialYear
+          : STATE.filters.fy && STATE.filters.fy !== 'ALL' && availableFys.includes(STATE.filters.fy)
+            ? STATE.filters.fy
+            : availableFys[availableFys.length - 1] || '';
+        const prevFy = getPreviousFyKey(effectiveFy);
+
+        const prevByMonthShort = new Map();
+        rows
+          .filter((r) => r.financialYear === prevFy)
+          .forEach((r) => {
+            if (r.monthShort) prevByMonthShort.set(r.monthShort, r);
+          });
+
+        let tableRows = [];
+        if (matchedDatedRow) {
+          tableRows = [matchedDatedRow];
+        } else {
+          const fyRows = rows.filter((r) => r.financialYear === effectiveFy);
+          const allowedMonths = periodMeta.months.length > 0 ? new Set(periodMeta.months) : null;
+          const byShort = new Map();
+          fyRows.forEach((r) => {
+            if (r.monthShort && (!allowedMonths || allowedMonths.has(r.monthShort))) {
+              byShort.set(r.monthShort, r);
+            }
+          });
+          tableRows = FY_MONTH_ORDER.filter((mShort) => byShort.has(mShort)).map((mShort) => byShort.get(mShort));
+        }
+
+        // Update Chart Card Header
+        const firstLabel = rows[0]?.label || 'Apr 2021';
+        const lastLabel = rows[rows.length - 1]?.label || '';
+        if (chartTitleEl) {
+          chartTitleEl.textContent = `Multi-Year Monthly Sales Trajectory (${firstLabel} – ${lastLabel})`;
+        }
+        if (subEl) {
+          subEl.textContent = `${rows.length} monthly periods across ${availableFys.length} financial years · ${getDynamicScopeDisplay().scopeText} (Nos.)`;
+        }
+
+        // Multi-Year Trajectory Line Chart (highlight selected FY/period points & negative points)
+        const selectedKeys = new Set(tableRows.map((r) => r.sortKey));
+        const chartLabels = rows.map((r) => r.label);
+        const chartVals = rows.map((r) => r.sales);
+        const hasNegTrajectory = chartVals.some((v) => v < 0);
+
         renderChart('monthly-full-chart', {
           type: 'line',
-          data: { labels: [], datasets: [] },
-          options: { responsive: true, maintainAspectRatio: false },
+          data: {
+            labels: chartLabels,
+            datasets: [
+              {
+                label: 'Monthly RA Sales (Nos.)',
+                data: chartVals,
+                borderColor: '#003b73',
+                backgroundColor: 'rgba(0, 59, 115, 0.08)',
+                borderWidth: 2,
+                tension: 0.22,
+                fill: true,
+                pointRadius: rows.map((r) => (selectedKeys.has(r.sortKey) ? 4.5 : r.sales < 0 ? 3.5 : 2)),
+                pointHoverRadius: 6,
+                pointBackgroundColor: rows.map((r) =>
+                  r.sales < 0 ? '#ba1a1a' : selectedKeys.has(r.sortKey) ? '#0097e0' : '#003b73'
+                ),
+                pointBorderColor: rows.map((r) =>
+                  r.sales < 0 ? '#ba1a1a' : selectedKeys.has(r.sortKey) ? '#0097e0' : '#003b73'
+                ),
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  title: (items) => {
+                    const idx = items?.[0]?.dataIndex;
+                    const row = idx !== undefined ? rows[idx] : null;
+                    return row ? `${row.label} (FY ${row.financialYear})` : '';
+                  },
+                  label: (ctx) => `Sales: ${formatQty(ctx.parsed.y)}`,
+                },
+              },
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: BASE_FONT, color: '#434750', maxRotation: 45, autoSkip: true, maxTicksLimit: 18 },
+              },
+              y: {
+                beginAtZero: !hasNegTrajectory,
+                grid: { color: '#E2E8F0' },
+                ticks: { font: BASE_FONT, color: '#434750', callback: (val) => formatAxisQty(val) },
+              },
+            },
+          },
         });
-        setPendingMessageTable(
-          'monthly-analysis-tbody',
-          6,
-          'Monthly sales trajectory & comparable YoY variance will load via ?action=getMonthlySales.'
-        );
+
+        // Monthly Sales Breakdown & Comparable YoY Table
+        if (tableSubEl) {
+          const hasAnyPrev = prevByMonthShort.size > 0;
+          tableSubEl.textContent = hasAnyPrev
+            ? `FY ${effectiveFy} vs. comparable FY ${prevFy} · Summary row active-dealer metrics reflect live period totals`
+            : `FY ${effectiveFy} (no prior financial year data available for comparison)`;
+        }
+
+        if (!tbody) return;
+        if (tableRows.length === 0) {
+          setPendingMessageTable(
+            'monthly-analysis-tbody',
+            6,
+            `No sheet months exist for FY ${effectiveFy || 'selected'} under ${periodMeta.label}.`
+          );
+          return;
+        }
+
+        let curTotal = 0;
+        let curComparableTotal = 0;
+        let prevComparableTotal = 0;
+        let hasComparableTotal = false;
+
+        const bodyHtml = tableRows
+          .map((row) => {
+            curTotal += row.sales;
+            const prevRow = prevByMonthShort.get(row.monthShort) || null;
+            const hasPrev = prevRow !== null;
+            if (hasPrev) {
+              curComparableTotal += row.sales;
+              prevComparableTotal += prevRow.sales;
+              hasComparableTotal = true;
+            }
+            const varianceQty = hasPrev ? row.sales - prevRow.sales : null;
+            const variancePct =
+              hasPrev && prevRow.sales !== 0 ? ((row.sales - prevRow.sales) / Math.abs(prevRow.sales)) * 100 : null;
+
+            const curNeg = row.sales < 0;
+            const prevNeg = hasPrev && prevRow.sales < 0;
+            const varNeg = varianceQty !== null && varianceQty < 0;
+            const varBadgeClass =
+              varianceQty === null ? 'badge-neutral' : varNeg ? 'badge-error' : 'badge-success';
+            const varText =
+              varianceQty === null
+                ? 'N/A'
+                : variancePct !== null
+                  ? `${formatSignedQty(varianceQty)} (${formatSignedPercent(variancePct)})`
+                  : formatSignedQty(varianceQty);
+
+            const activeStr = row.activeDealers !== null ? row.activeDealers.toLocaleString('en-IN') : 'N/A';
+            const avgStr = row.avgSales !== null ? formatQty(row.avgSales) : 'N/A';
+
+            return `
+              <tr>
+                <td style="font-weight: 600">${escapeHtml(row.label)}</td>
+                <td class="text-right tabular-nums" style="font-weight: 600; color: ${curNeg ? 'var(--light-error)' : 'var(--light-primary)'}">
+                  ${escapeHtml(formatQty(row.sales))}
+                </td>
+                <td class="text-right tabular-nums" style="color: ${prevNeg ? 'var(--light-error)' : 'var(--light-on-surface-variant)'}">
+                  ${hasPrev ? escapeHtml(formatQty(prevRow.sales)) : '—'}
+                </td>
+                <td class="text-right">
+                  <span class="badge ${varBadgeClass} tabular-nums">${escapeHtml(varText)}</span>
+                </td>
+                <td class="text-right tabular-nums">${escapeHtml(activeStr)}</td>
+                <td class="text-right tabular-nums">${escapeHtml(avgStr)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        const totalVarQty = hasComparableTotal ? curComparableTotal - prevComparableTotal : null;
+        const totalVarPct =
+          hasComparableTotal && prevComparableTotal !== 0
+            ? ((curComparableTotal - prevComparableTotal) / Math.abs(prevComparableTotal)) * 100
+            : null;
+        const totalVarNeg = totalVarQty !== null && totalVarQty < 0;
+        const totalVarText =
+          totalVarQty === null
+            ? 'N/A'
+            : totalVarPct !== null
+              ? `${formatSignedQty(totalVarQty)} (${formatSignedPercent(totalVarPct)})`
+              : formatSignedQty(totalVarQty);
+
+        const periodActiveDealers = periodDashboard?.kpis?.activeDealers;
+        const periodAvgPerActive = periodDashboard?.kpis?.avgSalesPerActiveDealer;
+        const totalActiveStr =
+          typeof periodActiveDealers === 'number' && Number.isFinite(periodActiveDealers)
+            ? periodActiveDealers.toLocaleString('en-IN')
+            : 'N/A';
+        const totalAvgStr =
+          typeof periodAvgPerActive === 'number' && Number.isFinite(periodAvgPerActive)
+            ? formatQty(periodAvgPerActive)
+            : 'N/A';
+
+        const totalRowHtml = `
+          <tr style="background-color: var(--light-surface-low); font-weight: 700">
+            <td>Total (${escapeHtml(periodMeta.shortLabel)})</td>
+            <td class="text-right tabular-nums" style="color: ${curTotal < 0 ? 'var(--light-error)' : 'var(--light-primary)'}">
+              ${escapeHtml(formatQty(curTotal))}
+            </td>
+            <td class="text-right tabular-nums" style="color: ${hasComparableTotal && prevComparableTotal < 0 ? 'var(--light-error)' : 'var(--light-on-surface-variant)'}">
+              ${hasComparableTotal ? escapeHtml(formatQty(prevComparableTotal)) : '—'}
+            </td>
+            <td class="text-right">
+              <span class="badge ${totalVarQty === null ? 'badge-neutral' : totalVarNeg ? 'badge-error' : 'badge-success'} tabular-nums">
+                ${escapeHtml(totalVarText)}
+              </span>
+            </td>
+            <td class="text-right tabular-nums">${escapeHtml(totalActiveStr)}</td>
+            <td class="text-right tabular-nums">${escapeHtml(totalAvgStr)}</td>
+          </tr>
+        `;
+
+        tbody.innerHTML = bodyHtml + totalRowHtml;
+      }
+
+      async function loadMonthlySalesAnalysis({ forceRefresh = false } = {}) {
+        if (!STATE.auth.authenticated) return;
+
+        const scopeParams = buildMonthlyScopeFilterParams();
+        const scopeCacheKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(scopeParams)}`;
+        const dashParams = buildGlobalFilterParams();
+        const dashCacheKey = `${getAuthScopeCachePrefix()}::${JSON.stringify(dashParams)}`;
+
+        if (
+          !forceRefresh &&
+          STATE.monthlyCache.has(scopeCacheKey) &&
+          STATE.dashboardCache.has(dashCacheKey)
+        ) {
+          paintMonthlySalesModule(
+            STATE.monthlyCache.get(scopeCacheKey),
+            STATE.dashboardCache.get(dashCacheKey)
+          );
+          return;
+        }
+
+        const reqId = ++STATE.monthlyReqSeq;
+        paintMonthlySalesLoading();
+
+        try {
+          const fyList = getKnownFinancialYearsList();
+          const needMonthlyFetch = forceRefresh || !STATE.monthlyCache.has(scopeCacheKey);
+          const needDashFetch = !STATE.dashboardCache.has(dashCacheKey);
+
+          const monthlyPromise = needMonthlyFetch
+            ? (fyList.length > 0
+                ? Promise.all(
+                    fyList.map((fy) =>
+                      jsonpRequest(API_ACTIONS.getMonthlySales, {
+                        ...scopeParams,
+                        fy,
+                        financialYear: fy,
+                      }).then((res) => normalizeMonthlySalesResponse(res, fy))
+                    )
+                  )
+                : jsonpRequest(API_ACTIONS.getMonthlySales, scopeParams).then((res) => [
+                    normalizeMonthlySalesResponse(res),
+                  ]))
+            : Promise.resolve(null);
+
+          const dashPromise = needDashFetch
+            ? jsonpRequest(API_ACTIONS.getDashboardData, dashParams)
+                .then((res) => {
+                  const norm = normalizeDashboardResponse(res);
+                  STATE.dashboardCache.set(dashCacheKey, norm);
+                  return norm;
+                })
+                .catch((err) => {
+                  if (err?.isAuthDenied) throw err;
+                  return null;
+                })
+            : Promise.resolve(STATE.dashboardCache.get(dashCacheKey));
+
+          const [fyBatches, periodDashboard] = await Promise.all([monthlyPromise, dashPromise]);
+          if (reqId !== STATE.monthlyReqSeq) return;
+
+          let allRows;
+          if (fyBatches !== null) {
+            const byKey = new Map();
+            fyBatches.flat().forEach((item) => {
+              if (!item || !item.sortKey) return;
+              byKey.set(item.sortKey, item);
+            });
+            allRows = Array.from(byKey.values()).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+            STATE.monthlyCache.set(scopeCacheKey, allRows);
+          } else {
+            allRows = STATE.monthlyCache.get(scopeCacheKey) || [];
+          }
+
+          paintMonthlySalesModule(allRows, periodDashboard);
+        } catch (err) {
+          if (reqId !== STATE.monthlyReqSeq) return;
+          if (err?.isAuthDenied) {
+            STATE.auth.authenticated = false;
+            STATE.auth.accessDenied = true;
+            showBootState('access-denied', 'Access Denied', err.message);
+            return;
+          }
+          paintMonthlySalesModule([], null, err?.message || 'Failed to load Monthly Sales Analysis.');
+        }
+      }
+
+      function renderMonthlySalesModule() {
+        return loadMonthlySalesAnalysis();
       }
 
       function renderDealerRankingModule() {
@@ -6651,7 +7157,7 @@
         if (STATE.route === 'dealer-performance') return renderDealerPerformance();
         if (STATE.route === 'branch-performance') return renderBranchPerformance();
         if (STATE.route === 'category-analysis') return renderCategoryAnalysis();
-        if (STATE.route === 'monthly-sales') renderMonthlySalesModule();
+        if (STATE.route === 'monthly-sales') return renderMonthlySalesModule();
         else if (STATE.route === 'dealer-ranking') renderDealerRankingModule();
         else if (STATE.route === 'dealer-profile') return renderDealerProfile();
         else if (STATE.route === 'data-quality') renderDataQuality();
@@ -6683,6 +7189,7 @@
         STATE.dealerCatalogCache.clear();
         STATE.branchCache.clear();
         STATE.categoryCache.clear();
+        STATE.monthlyCache.clear();
         STATE.profileCache.clear();
         STATE.dp.pageCache.clear();
         STATE.dp.fullDatasetCache.clear();
