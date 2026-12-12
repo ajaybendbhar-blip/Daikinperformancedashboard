@@ -1467,11 +1467,355 @@
           padding: var(--gutter-md);
         }
       }
+
+      /* ==========================================================================
+         Login Screen (Domain-Native Enterprise Split Layout)
+         ========================================================================== */
+      .login-screen {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: minmax(380px, 1.05fr) minmax(380px, 1fr);
+        background-color: var(--light-surface);
+      }
+
+      .login-brand-panel {
+        background-color: var(--light-primary);
+        color: var(--light-on-primary);
+        padding: 48px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 32px;
+        position: relative;
+        overflow: hidden;
+        border-right: 1px solid var(--light-primary-container);
+      }
+
+      .login-brand-grid-bg {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.08;
+        background-image:
+          linear-gradient(to right, #cce5ff 1px, transparent 1px),
+          linear-gradient(to bottom, #cce5ff 1px, transparent 1px);
+        background-size: 48px 48px;
+      }
+
+      .login-brand-inner {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        max-width: 480px;
+      }
+
+      .login-hero-title {
+        font-family: var(--font-headline);
+        font-size: clamp(1.75rem, 2.6vw, 2.35rem);
+        line-height: 1.2;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--light-on-primary);
+        text-wrap: balance;
+      }
+
+      .login-hero-desc {
+        font-size: 14px;
+        line-height: 22px;
+        color: var(--light-on-primary-container);
+      }
+
+      .login-scope-list {
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      .login-scope-row {
+        padding: 14px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .login-scope-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--light-on-primary);
+      }
+
+      .login-scope-meta {
+        font-size: 12px;
+        color: var(--light-on-primary-container);
+      }
+
+      .login-api-footer {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--light-on-primary-container);
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      .login-form-panel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 24px;
+      }
+
+      .login-card {
+        width: 100%;
+        max-width: 440px;
+        background-color: var(--light-surface-lowest);
+        border: 1px solid var(--light-outline-variant);
+        border-radius: var(--radius-md);
+        padding: 36px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .login-card-header {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .login-card-title {
+        font-family: var(--font-headline);
+        font-size: 22px;
+        line-height: 28px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--light-primary);
+      }
+
+      .login-card-subtitle {
+        font-size: 13px;
+        line-height: 19px;
+        color: var(--light-on-surface-variant);
+      }
+
+      .login-error-box {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: var(--radius);
+        background-color: var(--light-error-container);
+        color: var(--light-on-error-container);
+        border: 1px solid rgba(186, 26, 26, 0.2);
+        font-size: 13px;
+        line-height: 18px;
+      }
+
+      .login-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .login-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .login-input-icon {
+        position: absolute;
+        left: 12px;
+        font-size: 18px;
+        color: var(--light-on-surface-variant);
+        pointer-events: none;
+      }
+
+      .login-input {
+        width: 100%;
+        height: 42px;
+        padding-left: 38px;
+        padding-right: 12px;
+        font-size: 14px;
+      }
+
+      .login-input:focus-visible {
+        outline: 2px solid var(--daikin-blue);
+        outline-offset: 1px;
+      }
+
+      .login-eye-btn {
+        position: absolute;
+        right: 6px;
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: transparent;
+        color: var(--light-on-surface-variant);
+        border-radius: var(--radius-sm);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .login-eye-btn:hover {
+        background-color: var(--light-surface-low);
+        color: var(--light-primary);
+      }
+
+      .login-submit-btn {
+        width: 100%;
+        height: 44px;
+        font-size: 14px;
+        margin-top: 4px;
+      }
+
+      .login-card-footer {
+        padding-top: 16px;
+        border-top: 1px solid var(--light-outline-variant);
+        font-size: 12px;
+        line-height: 18px;
+        color: var(--light-on-surface-variant);
+      }
+
+      @media (max-width: 959px) {
+        .login-screen {
+          grid-template-columns: 1fr;
+        }
+        .login-brand-panel {
+          padding: 28px 24px;
+          border-right: none;
+          border-bottom: 1px solid var(--light-primary-container);
+        }
+        .login-scope-list {
+          display: none;
+        }
+        .login-form-panel {
+          padding: 28px 16px;
+        }
+        .login-card {
+          padding: 24px;
+        }
+      }
     </style>
   </head>
 
   <body>
-    <div class="app-shell">
+    <!-- Pre-Auth Login Screen -->
+    <div id="login-screen" class="login-screen" role="main" aria-label="Sign in to Daikin Dealer Performance Dashboard">
+      <section class="login-brand-panel" aria-label="Portal Overview">
+        <div class="login-brand-grid-bg" aria-hidden="true"></div>
+        <div class="brand-lockup" style="position: relative; z-index: 1">
+          <div class="brand-icon">
+            <span class="material-symbols-outlined" style="font-size: 22px" aria-hidden="true">ac_unit</span>
+          </div>
+          <div>
+            <div class="brand-title">DAIKIN</div>
+            <div class="brand-subtitle">Room AC · Dealer BI</div>
+          </div>
+        </div>
+
+        <div class="login-brand-inner">
+          <h1 class="login-hero-title">Daikin Dealer Performance &amp; Market Intelligence Portal</h1>
+          <p class="login-hero-desc">
+            Role-governed Room Air Conditioning analytics across dealer sales history, branch contribution, monthly trends, and market share metrics.
+          </p>
+          <div class="login-scope-list">
+            <div class="login-scope-row">
+              <span class="login-scope-title">Directory Verification</span>
+              <span class="login-scope-meta">Authenticated directly against authorised accounts in User_Access</span>
+            </div>
+            <div class="login-scope-row">
+              <span class="login-scope-title">Role-Scoped Views</span>
+              <span class="login-scope-meta">Administrator · Regional Head · Branch Manager · Category Head</span>
+            </div>
+            <div class="login-scope-row">
+              <span class="login-scope-title">Live Google Sheets Analytics</span>
+              <span class="login-scope-meta">Apr 2021 onwards · Quantity reporting in Nos.</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="login-api-status" class="login-api-footer" role="status">
+          <span id="login-api-icon" class="material-symbols-outlined" style="font-size: 16px" aria-hidden="true">sync</span>
+          <span id="login-api-text">Checking Apps Script API availability…</span>
+        </div>
+      </section>
+
+      <section class="login-form-panel" aria-label="Login Form">
+        <div class="login-card">
+          <div class="login-card-header">
+            <h2 class="login-card-title">Sign in to Dashboard</h2>
+            <p class="login-card-subtitle">Enter your authorised email ID and password to continue.</p>
+          </div>
+
+          <div id="login-error-box" class="login-error-box hidden" role="alert">
+            <span class="material-symbols-outlined" style="font-size: 18px; flex-shrink: 0" aria-hidden="true">error</span>
+            <span id="login-error-text"></span>
+          </div>
+
+          <form id="login-form" class="login-form" novalidate>
+            <label class="field-group">
+              <span class="field-label">Email ID</span>
+              <div class="login-input-wrap">
+                <span class="material-symbols-outlined login-input-icon" aria-hidden="true">mail</span>
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  autocomplete="email"
+                  placeholder="name@daikinindia.com"
+                  class="field-control login-input"
+                />
+              </div>
+            </label>
+
+            <label class="field-group">
+              <span class="field-label">Password</span>
+              <div class="login-input-wrap">
+                <span class="material-symbols-outlined login-input-icon" aria-hidden="true">lock</span>
+                <input
+                  id="login-password"
+                  type="password"
+                  required
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  class="field-control login-input"
+                  style="padding-right: 42px"
+                />
+                <button
+                  type="button"
+                  id="toggle-password-vis"
+                  class="login-eye-btn"
+                  aria-label="Show password"
+                  title="Show or hide password"
+                >
+                  <span id="toggle-password-icon" class="material-symbols-outlined" style="font-size: 18px" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+
+            <button type="submit" id="login-submit-btn" class="btn btn-primary login-submit-btn">
+              <span id="login-submit-icon" class="material-symbols-outlined" style="font-size: 18px" aria-hidden="true">login</span>
+              <span id="login-submit-text">Sign In</span>
+            </button>
+          </form>
+
+          <div class="login-card-footer">
+            Access, role modules, and branch filters are assigned automatically from your active User_Access profile.
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="app-shell" class="app-shell hidden">
       <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
 
       <!-- Persistent Sidebar -->
@@ -1621,6 +1965,11 @@
                 <span class="material-symbols-outlined" style="font-size: 16px" aria-hidden="true">refresh</span>
                 <span>Reconnect</span>
               </button>
+
+              <button type="button" id="logout-btn" class="btn btn-secondary hidden" title="Sign out of dashboard">
+                <span class="material-symbols-outlined" style="font-size: 16px" aria-hidden="true">logout</span>
+                <span>Sign Out</span>
+              </button>
             </div>
           </div>
         </header>
@@ -1733,7 +2082,7 @@
               <h2 id="access-denied-title" class="card-title">Access Denied</h2>
               <p id="access-denied-message" class="card-subtitle" style="font-size: 13px"></p>
               <div id="access-denied-detail" class="access-denied-detail hidden"></div>
-              <button type="button" id="retry-auth-btn" class="btn btn-primary">Retry Authentication</button>
+              <button type="button" id="retry-auth-btn" class="btn btn-primary">Return to Sign In</button>
             </div>
           </div>
 
@@ -2676,6 +3025,9 @@
 
       const API_ACTIONS = Object.freeze({
         ping: 'ping',
+        getLoginChallenge: 'getLoginChallenge',
+        login: 'login',
+        logout: 'logout',
         getBootstrap: 'getBootstrap',
         getFilterOptions: 'getFilterOptions',
         getDashboardData: 'getDashboardData',
@@ -2690,6 +3042,8 @@
         getUserAccess: 'getUserAccess', // Admin only
       });
 
+      const PUBLIC_ACTIONS = new Set([API_ACTIONS.ping, API_ACTIONS.getLoginChallenge, API_ACTIONS.login]);
+
       const FORBIDDEN_CREDENTIAL_PARAMS = new Set([
         'email',
         'useremail',
@@ -2698,7 +3052,78 @@
         'password',
         'token',
         'auth',
+        'st',
+        'sessiontoken',
       ]);
+
+      function sha256FallbackHex(asciiInput) {
+        const bytes = new TextEncoder().encode(String(asciiInput ?? ''));
+        const words = [];
+        for (let i = 0; i < bytes.length; i++) {
+          words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
+        }
+        const bitLen = bytes.length * 8;
+        words[bitLen >> 5] |= 0x80 << (24 - (bitLen % 32));
+        words[(((bitLen + 64) >> 9) << 4) + 15] = bitLen;
+
+        const K = [
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+        ];
+        const H = [
+          0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+          0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+        ];
+        const rrot = (v, n) => (v >>> n) | (v << (32 - n));
+        const W = new Array(64);
+
+        for (let i = 0; i < words.length; i += 16) {
+          let [a, b, c, d, e, f, g, h] = H;
+          for (let t = 0; t < 64; t++) {
+            if (t < 16) {
+              W[t] = words[i + t] | 0;
+            } else {
+              const s0 = rrot(W[t - 15], 7) ^ rrot(W[t - 15], 18) ^ (W[t - 15] >>> 3);
+              const s1 = rrot(W[t - 2], 17) ^ rrot(W[t - 2], 19) ^ (W[t - 2] >>> 10);
+              W[t] = (W[t - 16] + s0 + W[t - 7] + s1) | 0;
+            }
+            const S1 = rrot(e, 6) ^ rrot(e, 11) ^ rrot(e, 25);
+            const ch = (e & f) ^ (~e & g);
+            const temp1 = (h + S1 + ch + K[t] + W[t]) | 0;
+            const S0 = rrot(a, 2) ^ rrot(a, 13) ^ rrot(a, 22);
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const temp2 = (S0 + maj) | 0;
+            h = g; g = f; f = e; e = (d + temp1) | 0;
+            d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+          }
+          H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0;
+          H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+          H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0;
+          H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+        }
+        return H.map((w) => (w >>> 0).toString(16).padStart(8, '0')).join('');
+      }
+
+      async function sha256Hex(text) {
+        const input = String(text ?? '');
+        if (window.crypto?.subtle?.digest) {
+          try {
+            const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+            return Array.from(new Uint8Array(buf))
+              .map((b) => b.toString(16).padStart(2, '0'))
+              .join('');
+          } catch (_err) {
+            return sha256FallbackHex(input);
+          }
+        }
+        return sha256FallbackHex(input);
+      }
 
       let jsonpSeq = 0;
 
@@ -2706,6 +3131,14 @@
         return new Promise((resolve, reject) => {
           if (!Object.values(API_ACTIONS).includes(action)) {
             reject(new Error(`Unsupported API action requested: "${action}"`));
+            return;
+          }
+
+          const isPublicAction = PUBLIC_ACTIONS.has(action);
+          if (!isPublicAction && !STATE.auth.sessionToken) {
+            const authErr = new Error('Authentication required. Please sign in.');
+            authErr.isAuthDenied = true;
+            reject(authErr);
             return;
           }
 
@@ -2746,7 +3179,7 @@
             cleanup();
             reject(
               new Error(
-                `Apps Script request timed out after ${Math.round(timeoutMs / 1000)} seconds (?action=${action}). Please verify your network connection and Google session.`
+                `Apps Script request timed out after ${Math.round(timeoutMs / 1000)} seconds (?action=${action}). Please verify your network connection.`
               )
             );
           }, timeoutMs);
@@ -2757,7 +3190,7 @@
             cleanup();
             reject(
               new Error(
-                `Unable to load JSONP response for ?action=${action}. Verify the Apps Script Web App deployment and sign into your authorised Google account in this browser.`
+                `Unable to reach Apps Script Web App (?action=${action}). Verify deployment URL and Apps Script Web App access setting.`
               )
             );
           };
@@ -2775,9 +3208,17 @@
           requestUrl.searchParams.set('callback', callbackName);
           requestUrl.searchParams.set('_ts', String(Date.now()));
 
+          if (!isPublicAction && STATE.auth.sessionToken) {
+            requestUrl.searchParams.set('st', STATE.auth.sessionToken);
+          }
+
           if (params && typeof params === 'object') {
             Object.entries(params).forEach(([key, value]) => {
-              if (FORBIDDEN_CREDENTIAL_PARAMS.has(String(key).toLowerCase())) return;
+              const lowerKey = String(key).toLowerCase();
+              const isAllowedAuthField =
+                (action === API_ACTIONS.getLoginChallenge && lowerKey === 'email') ||
+                (action === API_ACTIONS.login && (lowerKey === 'email' || lowerKey === 'nonce' || lowerKey === 'proof'));
+              if (!isAllowedAuthField && FORBIDDEN_CREDENTIAL_PARAMS.has(lowerKey)) return;
               if (value === undefined || value === null || value === '' || value === 'ALL') return;
               requestUrl.searchParams.set(key, String(value));
             });
@@ -3437,6 +3878,7 @@
       const STATE = {
         route: 'executive',
         auth: {
+          sessionToken: '',
           pingOk: false,
           pingLatencyMs: null,
           authenticated: false,
@@ -4382,10 +4824,12 @@
       function applyAuthenticatedUI(bootstrap) {
         const { user, allowedModules } = bootstrap;
 
-        // Header User Identity Display
+        // Header User Identity Display & Sign Out
         document.getElementById('auth-user-name').textContent = user.name;
         document.getElementById('auth-user-sub').textContent = `${user.roleLabel} · ${user.branch}`;
         document.getElementById('auth-user-box').classList.remove('hidden');
+        const logoutBtn = document.getElementById('logout-btn');
+        if (logoutBtn) logoutBtn.classList.remove('hidden');
 
         // Header Connection Badge
         const badge = document.getElementById('header-status-badge');
@@ -8684,12 +9128,22 @@
          7. ASYNC STATE & ROUTE CONTROLLER
          ========================================================================== */
       function showBootState(mode, title = '', detail = '', extraDetail = '') {
+        if (
+          mode === 'access-denied' &&
+          (!STATE.auth.sessionToken ||
+            /authentication required|session|expired|signed out|invalid session|unauthenticated/i.test(detail || ''))
+        ) {
+          signOutToLogin(detail || 'Please sign in with your authorised Email ID and password.');
+          return;
+        }
+
         const loadingEl = document.getElementById('view-loading-state');
         const errorEl = document.getElementById('view-error-state');
         const deniedEl = document.getElementById('view-access-denied');
         const filterBar = document.getElementById('global-filter-bar');
         const roleBanner = document.getElementById('role-banner');
         const authUserBox = document.getElementById('auth-user-box');
+        const logoutBtn = document.getElementById('logout-btn');
         const statusBadge = document.getElementById('header-status-badge');
         const statusIcon = document.getElementById('header-status-icon');
         const statusText = document.getElementById('header-status-text');
@@ -8703,6 +9157,7 @@
           filterBar.classList.add('hidden');
           roleBanner.classList.add('hidden');
           authUserBox.classList.add('hidden');
+          if (logoutBtn) logoutBtn.classList.add('hidden');
           loadingEl.classList.remove('hidden');
           document.getElementById('loading-state-title').textContent = title || 'Connecting to Apps Script Backend…';
           document.getElementById('loading-state-detail').textContent = detail || '';
@@ -8731,7 +9186,7 @@
           deniedEl.classList.remove('hidden');
           document.getElementById('access-denied-title').textContent = title || 'Access Denied';
           document.getElementById('access-denied-message').textContent =
-            detail || 'Your Google account is not authorised to access the Daikin Dealer Performance Dashboard.';
+            detail || 'Your account is not authorised to access this view.';
           const detailBox = document.getElementById('access-denied-detail');
           if (extraDetail) {
             detailBox.textContent = extraDetail;
@@ -8803,12 +9258,27 @@
       }
 
       /* ==========================================================================
-         8. BOOT SEQUENCE: STEP 1 (?action=ping) -> STEP 2 (?action=getBootstrap)
+         8. LOGIN SCREEN, SESSION STATE & BOOT SEQUENCE
          ========================================================================== */
-      async function runApiBootstrap() {
-        STATE.auth.authenticated = false;
-        STATE.auth.accessDenied = false;
-        STATE.auth.pingOk = false;
+      function clearClientSessionData() {
+        const preservedToken = arguments[0] === true ? STATE.auth.sessionToken : '';
+        STATE.auth = {
+          sessionToken: preservedToken,
+          pingOk: false,
+          pingLatencyMs: null,
+          authenticated: false,
+          accessDenied: false,
+          errorMessage: '',
+          name: '',
+          email: '',
+          roleLabel: '',
+          roleKey: null,
+          branch: '',
+          zone: '',
+          assignedCategory: '',
+          authorisedFilters: {},
+          allowedModules: [],
+        };
         STATE.dashboardCache.clear();
         STATE.filterOptionsCache.clear();
         STATE.dealerCatalogCache.clear();
@@ -8838,6 +9308,177 @@
         STATE.dashboardData = null;
         STATE.dashboardFilterKey = '';
         STATE.dashboardError = '';
+        if (STATE.charts && typeof STATE.charts === 'object') {
+          Object.keys(STATE.charts).forEach((k) => {
+            if (STATE.charts[k] && typeof STATE.charts[k].destroy === 'function') {
+              try {
+                STATE.charts[k].destroy();
+              } catch (_e) {}
+            }
+            STATE.charts[k] = null;
+          });
+        }
+      }
+
+      function setLoginError(message) {
+        const box = document.getElementById('login-error-box');
+        const txt = document.getElementById('login-error-text');
+        if (!box || !txt) return;
+        if (!message) {
+          box.classList.add('hidden');
+          txt.textContent = '';
+        } else {
+          txt.textContent = message;
+          box.classList.remove('hidden');
+        }
+      }
+
+      function setLoginSubmitting(isLoading) {
+        const btn = document.getElementById('login-submit-btn');
+        const icon = document.getElementById('login-submit-icon');
+        const text = document.getElementById('login-submit-text');
+        const emailEl = document.getElementById('login-email');
+        const pwdEl = document.getElementById('login-password');
+        if (btn) btn.disabled = Boolean(isLoading);
+        if (emailEl) emailEl.disabled = Boolean(isLoading);
+        if (pwdEl) pwdEl.disabled = Boolean(isLoading);
+        if (icon) {
+          icon.textContent = isLoading ? 'progress_activity' : 'login';
+          icon.classList.toggle('spin-icon', Boolean(isLoading));
+        }
+        if (text) text.textContent = isLoading ? 'Signing In…' : 'Sign In';
+      }
+
+      function showLoginScreen(errorMessage = '') {
+        const loginScreen = document.getElementById('login-screen');
+        const appShell = document.getElementById('app-shell');
+        const logoutBtn = document.getElementById('logout-btn');
+        const authUserBox = document.getElementById('auth-user-box');
+        if (appShell) appShell.classList.add('hidden');
+        if (logoutBtn) logoutBtn.classList.add('hidden');
+        if (authUserBox) authUserBox.classList.add('hidden');
+        if (loginScreen) loginScreen.classList.remove('hidden');
+        setLoginSubmitting(false);
+        setLoginError(errorMessage);
+        const pwdEl = document.getElementById('login-password');
+        if (pwdEl) pwdEl.value = '';
+      }
+
+      function signOutToLogin(errorMessage = '') {
+        clearClientSessionData(false);
+        STATE.route = 'executive';
+        showLoginScreen(errorMessage);
+        const emailEl = document.getElementById('login-email');
+        if (emailEl && typeof emailEl.focus === 'function') {
+          emailEl.focus();
+        }
+      }
+
+      async function handleLogoutClick() {
+        const hadToken = Boolean(STATE.auth.sessionToken);
+        if (hadToken) {
+          try {
+            await jsonpRequest(API_ACTIONS.logout, {}, 6000);
+          } catch (_err) {
+            // Proceed to clear client session state even if offline
+          }
+        }
+        signOutToLogin('');
+      }
+
+      async function checkLoginApiPing() {
+        const icon = document.getElementById('login-api-icon');
+        const text = document.getElementById('login-api-text');
+        if (!icon || !text) return;
+        try {
+          const t0 = performance.now();
+          const res = await jsonpRequest(API_ACTIONS.ping, {}, 12000);
+          const ms = Math.round(performance.now() - t0);
+          if (isFailurePayload(res)) {
+            icon.textContent = 'cloud_off';
+            text.textContent = extractErrorMessage(res, 'Apps Script API did not respond as expected.');
+            return;
+          }
+          icon.textContent = 'cloud_done';
+          text.textContent = `Apps Script API Ready (${ms} ms)`;
+        } catch (err) {
+          icon.textContent = 'cloud_off';
+          text.textContent = err?.message || 'Unable to reach Apps Script API.';
+        }
+      }
+
+      async function handleLoginSubmit(e) {
+        if (e && typeof e.preventDefault === 'function') e.preventDefault();
+        const emailEl = document.getElementById('login-email');
+        const pwdEl = document.getElementById('login-password');
+        const email = String(emailEl?.value || '').trim().toLowerCase();
+        const password = String(pwdEl?.value || '');
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setLoginError('Please enter a valid corporate Email ID.');
+          if (emailEl) emailEl.focus();
+          return;
+        }
+        if (!password) {
+          setLoginError('Please enter your password.');
+          if (pwdEl) pwdEl.focus();
+          return;
+        }
+
+        setLoginError('');
+        setLoginSubmitting(true);
+
+        try {
+          // Step 1: Request one-time login challenge nonce
+          const chalRes = await jsonpRequest(API_ACTIONS.getLoginChallenge, { email });
+          if (isFailurePayload(chalRes)) {
+            throw new Error(extractErrorMessage(chalRes, 'Unable to start login verification.'));
+          }
+          const chalData = chalRes.data || chalRes;
+          const nonce = String(chalData.nonce || '').trim();
+          if (!nonce) {
+            throw new Error('Server did not return a valid login challenge.');
+          }
+
+          // Step 2: Compute salted challenge proof in memory (never transmit plaintext password)
+          const pwdHash = await sha256Hex(password);
+          const proof = await sha256Hex(`${nonce}:${email}:${pwdHash}`);
+
+          // Step 3: Verify credentials against User_Access and obtain HMAC session token
+          const loginRes = await jsonpRequest(API_ACTIONS.login, { email, nonce, proof });
+          if (isFailurePayload(loginRes)) {
+            throw new Error(extractErrorMessage(loginRes, 'Invalid Email ID or password.'));
+          }
+          const loginData = loginRes.data || loginRes;
+          const sessionToken = String(loginData.sessionToken || '').trim();
+          if (!sessionToken) {
+            throw new Error('Server did not issue a valid session token.');
+          }
+
+          // Store token strictly in memory (never in localStorage or sessionStorage)
+          clearClientSessionData(false);
+          STATE.auth.sessionToken = sessionToken;
+          if (pwdEl) pwdEl.value = '';
+
+          const loginScreen = document.getElementById('login-screen');
+          const appShell = document.getElementById('app-shell');
+          if (loginScreen) loginScreen.classList.add('hidden');
+          if (appShell) appShell.classList.remove('hidden');
+
+          await runApiBootstrap();
+        } catch (err) {
+          setLoginError(err?.message || 'Sign in failed. Please check your Email ID and password.');
+        } finally {
+          setLoginSubmitting(false);
+        }
+      }
+
+      async function runApiBootstrap() {
+        if (!STATE.auth.sessionToken) {
+          signOutToLogin('');
+          return;
+        }
+        clearClientSessionData(true);
 
         try {
           // Phase 1: Test API connectivity via JSONP ?action=ping
@@ -8865,13 +9506,15 @@
           showBootState(
             'loading',
             `API Ping Connected (${pingLatency} ms)`,
-            'Step 2/2: Verifying user session & authorised filters (?action=getBootstrap)'
+            'Step 2/2: Loading authorised user scope & filters (?action=getBootstrap)'
           );
 
+          const activeSessionToken = STATE.auth.sessionToken;
           const bootstrapRaw = await jsonpRequest(API_ACTIONS.getBootstrap);
           const bootstrap = normalizeBootstrapResponse(bootstrapRaw);
 
           STATE.auth = {
+            sessionToken: activeSessionToken,
             pingOk: true,
             pingLatencyMs: pingLatency,
             authenticated: true,
@@ -8923,13 +9566,7 @@
           STATE.auth.authenticated = false;
           const message = err?.message || 'Unknown connection error.';
           if (err?.isAuthDenied) {
-            STATE.auth.accessDenied = true;
-            showBootState(
-              'access-denied',
-              'Access Denied',
-              message,
-              'Ensure you are signed into an authorised Google account registered in User_Access (Administrator, Regional Head, Branch Manager, or Category Head) and that your account status is Active.'
-            );
+            signOutToLogin(message);
           } else {
             showBootState('error', 'Apps Script Connection Failed', message);
           }
@@ -8940,6 +9577,27 @@
          9. EVENT WIRING
          ========================================================================== */
       function initEventListeners() {
+        // Login Form & Password Visibility Toggle
+        const loginForm = document.getElementById('login-form');
+        if (loginForm) {
+          loginForm.addEventListener('submit', handleLoginSubmit);
+        }
+        const togglePwdBtn = document.getElementById('toggle-password-vis');
+        const pwdEl = document.getElementById('login-password');
+        const togglePwdIcon = document.getElementById('toggle-password-icon');
+        if (togglePwdBtn && pwdEl) {
+          togglePwdBtn.addEventListener('click', () => {
+            const show = pwdEl.type === 'password';
+            pwdEl.type = show ? 'text' : 'password';
+            if (togglePwdIcon) togglePwdIcon.textContent = show ? 'visibility_off' : 'visibility';
+            togglePwdBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          });
+        }
+        const logoutBtn = document.getElementById('logout-btn');
+        if (logoutBtn) {
+          logoutBtn.addEventListener('click', handleLogoutClick);
+        }
+
         // Mobile Sidebar Drawer
         const sidebar = document.getElementById('app-sidebar');
         const backdrop = document.getElementById('sidebar-backdrop');
@@ -8958,7 +9616,7 @@
         // Retry / Reconnect API Buttons
         document.getElementById('reconnect-btn').addEventListener('click', runApiBootstrap);
         document.getElementById('retry-fetch-btn').addEventListener('click', runApiBootstrap);
-        document.getElementById('retry-auth-btn').addEventListener('click', runApiBootstrap);
+        document.getElementById('retry-auth-btn').addEventListener('click', () => signOutToLogin(''));
 
         // Sidebar Navigation
         document.querySelectorAll('#sidebar-nav .nav-item').forEach((btn) => {
@@ -9407,7 +10065,8 @@
          ========================================================================== */
       document.addEventListener('DOMContentLoaded', () => {
         initEventListeners();
-        runApiBootstrap();
+        showLoginScreen('');
+        checkLoginApiPing();
       });
     </script>
   </body>
